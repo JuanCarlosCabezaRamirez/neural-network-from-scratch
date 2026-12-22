@@ -1,225 +1,284 @@
 import numpy as np
 import pytest
+from numpy.testing import assert_allclose, assert_array_equal
 
 from numpy_nn.activations import Tanh
-from numpy_nn.datasets import make_xor
+from numpy_nn.datasets import make_blobs, make_xor
+from numpy_nn.evaluation import evaluate
 from numpy_nn.layers import Dense
 from numpy_nn.losses import SoftmaxCrossEntropy
 from numpy_nn.metrics import accuracy
 from numpy_nn.optimizers import SGD
 from numpy_nn.sequential import Sequential
-from numpy_nn.training import train
+from numpy_nn.training import History, train
+
+N = 50
+BATCH = 20  # 50 samples -> batches of 20, 20, 10
 
 
-def make_data(n=40, seed=0):
+def make_model(seed: int = 1) -> Sequential:
     rng = np.random.default_rng(seed)
-    x = rng.normal(size=(n, 2))
-    y = (x[:, 0] + x[:, 1] > 0).astype(np.int64)
-    return x, y
+    return Sequential([Dense(2, 8, rng=rng), Tanh(), Dense(8, 2, rng=rng)])
 
 
-def make_model(seed=0):
-    rng = np.random.default_rng(seed)
-    return Sequential([Dense(2, 8, rng), Tanh(), Dense(8, 2, rng)])
+def make_data(seed: int, n: int = N):
+    return make_blobs(n, 2, 0.8, np.random.default_rng(seed))
 
 
 class CountingSGD(SGD):
-    def __init__(self, lr):
+    def __init__(self, lr: float) -> None:
         super().__init__(lr)
         self.calls = 0
 
-    def step(self, parameters):
+    def step(self, parameters) -> None:
         self.calls += 1
         super().step(parameters)
 
 
-def test_one_loss_per_epoch():
-    x, y = make_data()
-    history = train(
-        make_model(),
-        SoftmaxCrossEntropy(),
-        SGD(0.1),
-        x,
-        y,
-        epochs=5,
-        batch_size=8,
-        rng=np.random.default_rng(0),
-    )
-    assert len(history) == 5
-    assert all(isinstance(value, float) for value in history)
+def base_args() -> dict:
+    x, y = make_data(0)
+    return {
+        "model": make_model(),
+        "loss": SoftmaxCrossEntropy(),
+        "optimizer": SGD(0.1),
+        "x": x,
+        "y": y,
+        "epochs": 4,
+        "batch_size": BATCH,
+        "rng": np.random.default_rng(2),
+    }
 
 
-def test_one_update_per_batch():
-    x, y = make_data(n=10)
-    optimizer = CountingSGD(0.1)
-    train(
-        make_model(),
-        SoftmaxCrossEntropy(),
-        optimizer,
-        x,
-        y,
-        epochs=3,
-        batch_size=4,
-        rng=np.random.default_rng(0),
-    )
-    assert optimizer.calls == 3 * 3  # ceil(10 / 4) = 3 batches per epoch
+def fit(**overrides):
+    """Run train with the base arguments; return (model, history)."""
+    args = base_args()
+    args.update(overrides)
+    return args["model"], train(**args)
+
+
+def params_of(model: Sequential):
+    return [p.copy() for p, _ in model.parameters()]
+
+
+# ---------------------------------------------------------------- basic loop
+
+
+def test_returns_history_with_one_loss_per_epoch():
+    _, history = fit(epochs=4)
+    assert isinstance(history, History)
+    assert len(history.train_loss) == 4
+    assert all(type(v) is float for v in history.train_loss)
+
+
+def test_one_optimizer_step_per_batch():
+    opt = CountingSGD(0.1)
+    fit(optimizer=opt, epochs=4)
+    assert opt.calls == 4 * 3  # ceil(50 / 20) = 3 batches per epoch
 
 
 def test_epoch_loss_is_sample_weighted():
-    # With a negligible learning rate the weights do not change, so every
-    # batch is evaluated at the same weights and the weighted epoch loss
-    # must equal the loss on the whole dataset.
-    x, y = make_data(n=10)
-    model = make_model()
-    expected = SoftmaxCrossEntropy().forward(model.forward(x), y)
-    history = train(
-        model,
-        SoftmaxCrossEntropy(),
-        SGD(1e-300),
-        x,
-        y,
-        epochs=2,
-        batch_size=4,
-        rng=np.random.default_rng(0),
-    )
-    np.testing.assert_allclose(history, [expected, expected], rtol=1e-9)
+    # With a negligible learning rate the weights never change, so every
+    # batch is measured at the same weights and the weighted mean must equal
+    # the loss on the whole dataset. An unweighted mean of the batch losses
+    # (20, 20, 10 samples) would differ.
+    x, y = make_data(0)
+    model, history = fit(optimizer=SGD(1e-300), epochs=1)
+    expected = evaluate(model, SoftmaxCrossEntropy(), x, y)
+    assert_allclose(history.train_loss[0], expected, rtol=1e-10)
 
 
 def test_loss_decreases_on_separable_problem():
-    x, y = make_data()
-    model = make_model()
-    loss = SoftmaxCrossEntropy()
-    before = loss.forward(model.forward(x), y)
-    history = train(
-        model,
-        SoftmaxCrossEntropy(),
-        SGD(0.1),
-        x,
-        y,
-        epochs=30,
-        batch_size=8,
-        rng=np.random.default_rng(0),
-    )
-    after = loss.forward(model.forward(x), y)
-    assert history[-1] < history[0]
-    assert after < before
+    _, history = fit(epochs=30)
+    assert history.train_loss[-1] < history.train_loss[0]
 
 
 def test_same_seed_same_history():
-    x, y = make_data()
-    histories = [
-        train(
-            make_model(1),
-            SoftmaxCrossEntropy(),
-            SGD(0.1),
-            x,
-            y,
-            epochs=5,
-            batch_size=8,
-            rng=np.random.default_rng(7),
-        )
-        for _ in range(2)
-    ]
-    np.testing.assert_array_equal(histories[0], histories[1])
+    _, h1 = fit()
+    _, h2 = fit()
+    assert h1.train_loss == h2.train_loss
 
 
 def test_different_shuffle_seed_different_history():
-    x, y = make_data()
-    first, second = (
-        train(
-            make_model(1),
-            SoftmaxCrossEntropy(),
-            SGD(0.1),
-            x,
-            y,
-            epochs=5,
-            batch_size=8,
-            rng=np.random.default_rng(seed),
-        )
-        for seed in (7, 8)
-    )
-    assert not np.array_equal(first, second)
+    _, h1 = fit(rng=np.random.default_rng(2))
+    _, h2 = fit(rng=np.random.default_rng(3))
+    assert h1.train_loss != h2.train_loss
 
 
 def test_dataset_not_modified():
-    x, y = make_data()
+    x, y = make_data(0)
     x_copy, y_copy = x.copy(), y.copy()
-    train(
-        make_model(),
-        SoftmaxCrossEntropy(),
-        SGD(0.1),
-        x,
-        y,
-        epochs=3,
-        batch_size=8,
-        rng=np.random.default_rng(0),
-    )
-    np.testing.assert_array_equal(x, x_copy)
-    np.testing.assert_array_equal(y, y_copy)
+    fit(x=x, y=y)
+    assert_array_equal(x, x_copy)
+    assert_array_equal(y, y_copy)
 
 
 def test_parameters_are_updated():
-    x, y = make_data()
     model = make_model()
-    weights_before = model.parameters()[0][0].copy()
-    train(
-        model,
-        SoftmaxCrossEntropy(),
-        SGD(0.1),
-        x,
-        y,
-        epochs=1,
-        batch_size=8,
-        rng=np.random.default_rng(0),
+    before = params_of(model)
+    fit(model=model)
+    after = params_of(model)
+    assert any(not np.array_equal(b, a) for b, a in zip(before, after))
+
+
+# ------------------------------------------------------- history contents
+
+
+def test_all_lists_filled_when_everything_requested():
+    xv, yv = make_data(1, 30)
+    _, history = fit(epochs=3, x_val=xv, y_val=yv, metric=accuracy)
+    assert len(history.train_loss) == 3
+    assert len(history.train_metric) == 3
+    assert len(history.val_loss) == 3
+    assert len(history.val_metric) == 3
+
+
+def test_nothing_requested_leaves_extra_lists_empty():
+    _, history = fit()
+    assert history.train_metric == []
+    assert history.val_loss == []
+    assert history.val_metric == []
+
+
+def test_metric_without_validation_fills_only_train_metric():
+    _, history = fit(epochs=3, metric=accuracy)
+    assert len(history.train_metric) == 3
+    assert history.val_loss == []
+    assert history.val_metric == []
+
+
+def test_validation_without_metric_fills_only_val_loss():
+    xv, yv = make_data(1, 30)
+    _, history = fit(epochs=3, x_val=xv, y_val=yv)
+    assert len(history.val_loss) == 3
+    assert history.train_metric == []
+    assert history.val_metric == []
+
+
+def test_histories_are_not_shared_between_calls():
+    _, h1 = fit(epochs=2)
+    _, h2 = fit(epochs=2)
+    assert h1 is not h2
+    assert h1.train_loss is not h2.train_loss
+
+
+def test_one_epoch_values_match_direct_evaluation():
+    # Metrics and val_loss are measured at the end-of-epoch weights, so after
+    # a single epoch they must equal a direct evaluation of the trained model.
+    x, y = make_data(0)
+    xv, yv = make_data(1, 30)
+    model, history = fit(epochs=1, x_val=xv, y_val=yv, metric=accuracy)
+    assert_allclose(
+        history.val_loss[0],
+        evaluate(model, SoftmaxCrossEntropy(), xv, yv),
+        rtol=1e-12,
     )
-    assert not np.array_equal(model.parameters()[0][0], weights_before)
+    assert history.val_metric[0] == accuracy(model.forward(xv), yv)
+    assert history.train_metric[0] == accuracy(model.forward(x), y)
 
 
-@pytest.mark.parametrize(
-    ("epochs", "batch_size", "x_rows", "y_rows"),
-    [(0, 8, 40, 40), (-1, 8, 40, 40), (3, 0, 40, 40), (3, 8, 40, 39)],
-)
-def test_invalid_arguments_raise(epochs, batch_size, x_rows, y_rows):
-    x, y = make_data(n=40)
+def test_metrics_lie_in_unit_interval():
+    xv, yv = make_data(1, 30)
+    _, history = fit(epochs=5, x_val=xv, y_val=yv, metric=accuracy)
+    for value in history.train_metric + history.val_metric:
+        assert 0.0 <= value <= 1.0
+
+
+def test_validation_does_not_change_training_trajectory():
+    xv, yv = make_data(1, 30)
+    model_a, h_a = fit(epochs=5)
+    model_b, h_b = fit(epochs=5, x_val=xv, y_val=yv, metric=accuracy)
+    assert h_a.train_loss == h_b.train_loss
+    for pa, pb in zip(params_of(model_a), params_of(model_b)):
+        assert_array_equal(pa, pb)
+
+
+def test_validation_data_not_modified():
+    xv, yv = make_data(1, 30)
+    xv_copy, yv_copy = xv.copy(), yv.copy()
+    fit(x_val=xv, y_val=yv, metric=accuracy)
+    assert_array_equal(xv, xv_copy)
+    assert_array_equal(yv, yv_copy)
+
+
+# ------------------------------------------------------------- invalid input
+
+
+@pytest.mark.parametrize("epochs", [0, -3])
+def test_non_positive_epochs_raise_value_error(epochs):
     with pytest.raises(ValueError):
-        train(
-            make_model(),
-            SoftmaxCrossEntropy(),
-            SGD(0.1),
-            x[:x_rows],
-            y[:y_rows],
-            epochs=epochs,
-            batch_size=batch_size,
-            rng=np.random.default_rng(0),
-        )
+        fit(epochs=epochs)
+
+
+def test_non_integer_epochs_raise_type_error():
+    with pytest.raises(TypeError):
+        fit(epochs=2.5)
 
 
 def test_x_must_be_2d():
-    _, y = make_data()
     with pytest.raises(ValueError):
-        train(
-            make_model(),
-            SoftmaxCrossEntropy(),
-            SGD(0.1),
-            np.zeros(40),
-            y,
-            epochs=1,
-            batch_size=8,
-            rng=np.random.default_rng(0),
-        )
+        fit(x=np.zeros(N))
+
+
+def test_x_and_y_must_have_same_number_of_rows():
+    with pytest.raises(ValueError):
+        fit(y=np.zeros(N - 1, dtype=np.int64))
+
+
+@pytest.mark.parametrize("batch_size", [0, -1])
+def test_non_positive_batch_size_raises(batch_size):
+    with pytest.raises(ValueError):
+        fit(batch_size=batch_size)
+
+
+def test_only_x_val_given_raises():
+    xv, _ = make_data(1, 30)
+    with pytest.raises(ValueError):
+        fit(x_val=xv)
+
+
+def test_only_y_val_given_raises():
+    _, yv = make_data(1, 30)
+    with pytest.raises(ValueError):
+        fit(y_val=yv)
+
+
+def test_x_val_must_be_2d():
+    _, yv = make_data(1, 30)
+    with pytest.raises(ValueError):
+        fit(x_val=np.zeros(30), y_val=yv)
+
+
+def test_validation_length_mismatch_raises():
+    xv, yv = make_data(1, 30)
+    with pytest.raises(ValueError):
+        fit(x_val=xv, y_val=yv[:-1])
+
+
+def test_invalid_arguments_fail_before_any_training():
+    xv, yv = make_data(1, 30)
+    model = make_model()
+    before = params_of(model)
+    with pytest.raises(ValueError):
+        fit(model=model, x_val=xv, y_val=yv[:-1])
+    for b, a in zip(before, params_of(model)):
+        assert_array_equal(a, b)
+
+
+# ------------------------------------------------------------- end to end
 
 
 def test_learns_xor():
     x, y = make_xor(200, 0.1, np.random.default_rng(0))
-    model = make_model(2)  # Dense(2, 8) -> Tanh -> Dense(8, 2)
-    train(
-        model,
-        SoftmaxCrossEntropy(),
-        SGD(0.1),
-        x,
-        y,
+    x_test, y_test = make_xor(200, 0.1, np.random.default_rng(1))
+    model, history = fit(
+        model=make_model(1),
+        x=x,
+        y=y,
+        x_val=x_test,
+        y_val=y_test,
+        metric=accuracy,
         epochs=300,
         batch_size=20,
-        rng=np.random.default_rng(3),
     )
-    assert accuracy(model.forward(x), y) > 0.9
+    assert accuracy(model.forward(x_test), y_test) > 0.9
+    assert history.val_metric[-1] > 0.9
