@@ -10,7 +10,8 @@ requires-python = ">=3.10"
 dependencies = ["numpy"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["pytest", "ruff", "matplotlib"]
+plots = ["matplotlib"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
