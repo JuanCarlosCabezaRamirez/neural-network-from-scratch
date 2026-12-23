@@ -1,0 +1,34 @@
+"""Train a neural network to classify breast masses as malignant or benign
+using the Breast Cancer Wisconsin dataset."""
+
+from common import run_experiment
+
+from numpy_nn.datasets import load_breast_cancer_xy
+
+# Untuned starting values
+SPLIT_SEED = 0
+INIT_SEED = 1
+SHUFFLE_SEED = 2
+HIDDEN = 60
+EPOCHS = 300
+NAME = "breast_cancer_classification"
+
+
+def main() -> None:
+    x, y = load_breast_cancer_xy()
+    run_experiment(
+        NAME,
+        x,
+        y,
+        HIDDEN,
+        EPOCHS,
+        SPLIT_SEED,
+        INIT_SEED,
+        SHUFFLE_SEED,
+        stratified=True,
+        standardize=True,
+    )
+
+
+if __name__ == "__main__":
+    main()
