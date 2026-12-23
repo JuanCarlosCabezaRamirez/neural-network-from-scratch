@@ -1,4 +1,4 @@
-"""Train a Dense -> Tanh -> Dense network on noisy XOR."""
+"""Train a neural network on noisy XOR."""
 
 import numpy as np
 from common import run_experiment

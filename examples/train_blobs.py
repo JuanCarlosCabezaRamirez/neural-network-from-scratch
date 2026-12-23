@@ -1,4 +1,4 @@
-"""Train a Dense -> Tanh -> Dense network on noisy Gaussian clouds centered on a circle."""
+"""Train a neural network on noisy Gaussian clouds centered on a circle."""
 
 import numpy as np
 from common import run_experiment
