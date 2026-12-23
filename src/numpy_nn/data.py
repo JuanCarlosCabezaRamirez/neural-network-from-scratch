@@ -85,3 +85,74 @@ def split_indices(
 
     perm = rng.permutation(n_samples)
     return perm[train_start:], perm[:n_val], perm[n_val:train_start]
+
+
+def stratified_split_indices(
+    labels: NDArray[np.int64],
+    val_fraction: float,
+    test_fraction: float,
+    rng: np.random.Generator,
+) -> tuple[NDArray[np.int64], NDArray[np.int64], NDArray[np.int64]]:
+    """Split the sample indices into training, validation and test sets.
+    Unlike ``split_indices``, this function approximately preserves the original
+    class proportions in every set.
+
+    The numbers of validation and test samples are computed independently for each class
+    by rounding the result of multiplying their respective fractions by the number of samples.
+    The remaining samples of each class are assigned to training.
+
+    Args:
+        labels: Integer class labels of shape (N, ).
+        val_fraction: Fraction of samples that are assigned to validation.
+        test_fraction: Fraction of samples that are assigned to testing.
+        rng: Generator used to permute the sample indices.
+
+    Returns:
+        Three integer arrays containing the training, validation and
+        test indices in that order, with shapes (n_train,), (n_val,)
+        and (n_test,), respectively.
+
+    Raises:
+        ValueError: If ``labels`` is not a non-empty integer 1D array, if a fraction
+            is outside the interval (0, 1), their sum is greater than or equal to 1,
+            or if any individual class lacks one of the three subsets after rounding.
+    """
+    if (
+        labels.ndim != 1
+        or not labels.size
+        or not np.issubdtype(labels.dtype, np.integer)
+    ):
+        raise ValueError("Labels must be a non-empty 1D array of integers.")
+
+    if not 0 < val_fraction < 1 or not 0 < test_fraction < 1:
+        raise ValueError("Fractions must be a real number in (0,1)")
+    if val_fraction + test_fraction >= 1:
+        raise ValueError(
+            f"Fractions should add less than 1, got {val_fraction + test_fraction} as its sum."
+        )
+
+    train_parts = []
+    val_parts = []
+    test_parts = []
+
+    for class_label in np.unique(labels):
+        class_indices = np.flatnonzero(class_label == labels)
+
+        class_train, class_val, class_test = split_indices(
+            class_indices.size, val_fraction, test_fraction, rng
+        )
+
+        train_parts.append(class_indices[class_train])
+        val_parts.append(class_indices[class_val])
+        test_parts.append(class_indices[class_test])
+
+    train = np.concatenate(train_parts)
+    train = rng.permutation(train)
+
+    val = np.concatenate(val_parts)
+    val = rng.permutation(val)
+
+    test = np.concatenate(test_parts)
+    test = rng.permutation(test)
+
+    return train, val, test
