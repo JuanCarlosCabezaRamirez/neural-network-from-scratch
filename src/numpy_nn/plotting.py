@@ -152,3 +152,42 @@ def plot_decision_boundary(
     axes.set_aspect("equal")
 
     return figure
+
+
+def plot_confusion_matrix(matrix: NDArray[np.int64]) -> Figure:
+    """Visualize a confusion matrix as a heatmap.
+
+    Rows represent true classes and columns represent predicted classes.
+    Each cell displays its count. A darker blue cell means a larger count
+    inside it.
+
+    The input must be a non-empty square matrix.
+    """
+    if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1]:
+        raise ValueError(
+            f"Matrix must be a 2D array and square, got an array of shape {matrix.shape}."
+        )
+
+    figure = Figure(figsize=(6, 6), layout="constrained")
+    axes = figure.subplots()
+    axes.imshow(matrix, cmap="Blues", vmin=0)
+    n_classes = matrix.shape[0]
+    max_count = matrix.max()
+    threshold = max_count * 3 / 5
+    for i in range(n_classes):
+        for j in range(n_classes):
+            color = "White" if matrix[j, i] > threshold else "Black"
+            axes.text(i, j, matrix[j, i], ha="center", va="center", color=color)
+
+    ticks = np.arange(n_classes)
+
+    axes.set_xticks(ticks)
+    axes.set_xlabel("Predicted class")
+
+    axes.set_yticks(ticks)
+    axes.set_ylabel("True class")
+
+    axes.xaxis.tick_top()
+    axes.xaxis.set_label_position("top")
+
+    return figure
