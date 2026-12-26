@@ -7,7 +7,7 @@ from numpy.typing import NDArray
 from numpy_nn.data import make_batches
 from numpy_nn.evaluation import evaluate
 from numpy_nn.losses import MSELoss, SoftmaxCrossEntropy
-from numpy_nn.optimizers import SGD
+from numpy_nn.optimizers import SGD, AdamW
 from numpy_nn.sequential import Sequential
 
 
@@ -38,7 +38,7 @@ class History:
 def train(
     model: Sequential,
     loss: MSELoss | SoftmaxCrossEntropy,
-    optimizer: SGD,
+    optimizer: SGD | AdamW,
     x: NDArray[np.float64],
     y: NDArray[np.float64] | NDArray[np.int64],
     epochs: int,
@@ -47,6 +47,7 @@ def train(
     x_val: NDArray[np.float64] | None = None,
     y_val: NDArray[np.float64] | NDArray[np.int64] | None = None,
     metric: Callable[[NDArray[np.float64], NDArray[np.int64]], float] | None = None,
+    l2: float = 0.0,
 ) -> History:
     """Train ``model`` with mini-batch gradient descent.
 
@@ -62,6 +63,18 @@ def train(
 
     An optional metric can also be evaluated on
     the training and validation datasets.
+
+    If L2 regularization is enabled (l2 is greater than zero), the derivative of
+    the regularization penalty is added to each weight gradient after backpropagation
+    and before the optimizer step, so the regularization contribution is included
+    in the weight gradients used by the optimizer. Thus, the regularization term is
+    included in the computation of the optimizer's velocity or moments. This is known as
+    coupled L2 regularization.
+
+    L2 regularization and AdamW's decoupled weight decay are independent. Therefore,
+    enabling both applies both regularization mechanisms.
+
+    Training and validation losses stored in History exclude the regularization penalty.
 
     Args:
         model: Network to train. Its parameters are updated in place.
@@ -79,6 +92,7 @@ def train(
             conventions as ``y``, but with N_val samples.
         metric: Optional function that receives the model predictions
             and targets and returns a scalar performance measure.
+        l2: L2 regularization coefficient. It is initialized to zero by default.
 
     Returns:
         A History object containing the training loss. If validation datasets
@@ -93,7 +107,8 @@ def train(
             ``batch_size`` or the dataset size is not positive.
             Also, if only one of ``x_val`` and ``y_val`` is provided,
             ``x_val`` is not 2D or the validation inputs and targets
-            have different numbers of rows.
+            have different numbers of rows. Also, if ``l2`` is negative
+            or not finite.
     """
 
     if not isinstance(epochs, int):
@@ -119,6 +134,9 @@ def train(
             f"Expected validation data and validation labels to have the same number of rows, got {x_val.shape[0]} and {y_val.shape[0]}."
         )
 
+    if not l2 >= 0 or not np.isfinite(l2):
+        raise ValueError(f"Expected l2 to be a non-negative finite number, got {l2}.")
+
     history = History()
     for _ in range(epochs):
         loss_sum = 0.0
@@ -126,8 +144,12 @@ def train(
         for batch in batches:
             loss_sum += loss.forward(model.forward(x[batch]), y[batch]) * batch.size
             model.backward(loss.backward())
-            optimizer.step(model.parameters())
+            parameters = model.parameters()
+            if l2:
+                parameters = _apply_l2(parameters, l2)
+            optimizer.step(parameters)
         history.train_loss.append(loss_sum / x.shape[0])
+
         if metric is not None:
             history.train_metric.append(metric(model.forward(x), y))
 
@@ -137,3 +159,43 @@ def train(
                 history.val_metric.append(metric(model.forward(x_val), y_val))
 
     return history
+
+
+def _apply_l2(
+    parameters: list[tuple[NDArray[np.float64], NDArray[np.float64] | None]], l2: float
+) -> list[tuple[NDArray[np.float64], NDArray[np.float64] | None]]:
+    """Add the contribution of L2 regularization to weight gradients.
+
+    For a weight matrix W, the contribution of its L2 regularization penalty
+    to the training objective is:
+
+        L2(W) = (l2 / 2) * sum(W**2)
+
+    Its derivative with respect to W is:
+
+        dL2/dW = l2 * W
+
+    This term is added to the gradient obtained during backpropagation (coupled weight decay).
+    Parameters with more than one dimension are regularized, whereas biases conserve their original
+    gradients. If a gradient is None, the corresponding pair remains unchanged. The optimizer will
+    raise a RuntimeError if this pair is passed to it.
+
+    Parameters themselves remain untouched.
+
+    Args:
+        parameters: (parameter, gradient) pairs.
+        l2: L2 regularization coefficient.
+
+    Returns:
+        A list of pairs containing the original parameters and the corresponding
+        regularized gradients, when the parameter is a weight and the gradient is
+        not None.
+    """
+    l2_parameters = []
+    for parameter, grad in parameters:
+        if grad is not None and parameter.ndim > 1:
+            grad = grad + l2 * parameter
+
+        l2_parameters.append((parameter, grad))
+
+    return l2_parameters
