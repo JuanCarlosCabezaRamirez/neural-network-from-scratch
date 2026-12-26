@@ -6,6 +6,7 @@ import numpy as np
 from common import run_experiment
 
 from numpy_nn.datasets import make_blobs
+from numpy_nn.optimizers import AdamW
 
 # Untuned starting values
 DATA_SEED_A = 0
@@ -48,14 +49,33 @@ def main() -> None:
     rng_data_B = np.random.default_rng(DATA_SEED_B)
     x_A, y_A = make_blobs(A_SAMPLES, N_CLASSES, STD, rng_data_A, RADIUS)
     x_B, y_B = make_blobs(B_SAMPLES, N_CLASSES, STD, rng_data_B, RADIUS)
+    optimizer_A = AdamW()
+    optimizer_B = AdamW(weight_decay=0.02)
 
     run_experiment(
-        A_NAME, x_A, y_A, A_HIDDEN, A_EPOCHS, SPLIT_SEED, INIT_SEED, SHUFFLE_SEED
+        A_NAME,
+        x_A,
+        y_A,
+        A_HIDDEN,
+        A_EPOCHS,
+        SPLIT_SEED,
+        INIT_SEED,
+        SHUFFLE_SEED,
+        optimizer=optimizer_A,
+        l2=0.01,
     )
     print(f"Theoretical accuracy: {ceiling(STD):.3f}.\n")
 
     run_experiment(
-        B_NAME, x_B, y_B, B_HIDDEN, B_EPOCHS, SPLIT_SEED, INIT_SEED, SHUFFLE_SEED
+        B_NAME,
+        x_B,
+        y_B,
+        B_HIDDEN,
+        B_EPOCHS,
+        SPLIT_SEED,
+        INIT_SEED,
+        SHUFFLE_SEED,
+        optimizer=optimizer_B,
     )
     print(f"Theoretical accuracy: {ceiling(STD):.3f}.\n")
 

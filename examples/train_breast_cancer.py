@@ -4,6 +4,7 @@ using the Breast Cancer Wisconsin dataset."""
 from common import run_experiment
 
 from numpy_nn.datasets import load_breast_cancer_xy
+from numpy_nn.optimizers import SGD
 
 # Untuned starting values
 SPLIT_SEED = 0
@@ -25,6 +26,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        optimizer=SGD(lr=0.1),
         stratified=True,
         standardize=True,
     )

@@ -3,6 +3,7 @@
 from common import run_experiment
 
 from numpy_nn.datasets import load_digits_xy
+from numpy_nn.optimizers import AdamW
 
 # Untuned starting values
 SPLIT_SEED = 0
@@ -15,6 +16,7 @@ NAME = "digits"
 
 def main() -> None:
     x, y = load_digits_xy()
+    optimizer = AdamW(weight_decay=0.01)
     run_experiment(
         NAME,
         x,
@@ -24,6 +26,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        optimizer=optimizer,
         stratified=True,
         standardize=True,
     )

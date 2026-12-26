@@ -4,6 +4,7 @@ import numpy as np
 from common import run_experiment
 
 from numpy_nn.datasets import make_blobs
+from numpy_nn.optimizers import SGD
 
 # Untuned starting values
 DATA_SEED = 0
@@ -22,7 +23,17 @@ NAME = "blobs"
 def main() -> None:
     rng_data = np.random.default_rng(DATA_SEED)
     x, y = make_blobs(N_SAMPLES, N_CLASSES, STD, rng_data, RADIUS)
-    run_experiment(NAME, x, y, HIDDEN, EPOCHS, SPLIT_SEED, INIT_SEED, SHUFFLE_SEED)
+    run_experiment(
+        NAME,
+        x,
+        y,
+        HIDDEN,
+        EPOCHS,
+        SPLIT_SEED,
+        INIT_SEED,
+        SHUFFLE_SEED,
+        optimizer=SGD(lr=0.1),
+    )
 
 
 if __name__ == "__main__":
