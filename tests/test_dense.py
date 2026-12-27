@@ -30,6 +30,14 @@ def test_init_is_reproducible_with_same_seed():
     np.testing.assert_array_equal(a.weights, b.weights)
 
 
+@pytest.mark.parametrize("dtype", [np.int8, np.int16, np.int32, np.int64, np.uint8])
+def test_same_seed_gives_identical_init_for_python_and_numpy_integers(dtype):
+    a = make_layer(6, 7, seed=42)
+    b = make_layer(dtype(6), dtype(7), seed=42)
+    np.testing.assert_array_equal(a.weights, b.weights)
+    np.testing.assert_array_equal(a.biases, b.biases)
+
+
 def test_init_differs_across_seeds():
     a = make_layer(6, 7, seed=1)
     b = make_layer(6, 7, seed=2)
@@ -46,6 +54,40 @@ def test_init_scale_is_about_one_over_sqrt_fan_in():
 def test_default_rng_is_accepted():
     layer = Dense(3, 2)  # no rng passed
     assert layer.weights.shape == (3, 2)
+
+
+@pytest.mark.parametrize("value", [0, -1, np.int32(0), np.int64(-1)])
+def test_rejects_non_positive_dimensions(value):
+    with pytest.raises(ValueError, match="must be positive"):
+        make_layer(value, 3)
+    with pytest.raises(ValueError, match="must be positive"):
+        make_layer(2, value)
+
+
+@pytest.mark.parametrize(
+    "value", [2.0, 2.5, True, False, "2", None, np.float64(2.0), np.bool_(True)]
+)
+def test_rejects_non_integer_dimensions(value):
+    with pytest.raises(TypeError, match="must be an integer"):
+        make_layer(value, 3)
+    with pytest.raises(TypeError, match="must be an integer"):
+        make_layer(2, value)
+
+
+@pytest.mark.parametrize(
+    "value", [np.timedelta64(1, "D"), np.timedelta64(0, "s"), np.timedelta64(-1, "ms")]
+)
+def test_rejects_numpy_timedelta_dimensions(value):
+    with pytest.raises(TypeError, match="must be an integer"):
+        make_layer(value, 3)
+    with pytest.raises(TypeError, match="must be an integer"):
+        make_layer(2, value)
+
+
+def test_accepts_numpy_integer_dimensions():
+    layer = make_layer(np.int32(1), np.int64(3))
+    assert layer.weights.shape == (1, 3)
+    assert layer.biases.shape == (3,)
 
 
 # ---------- forward pass ----------

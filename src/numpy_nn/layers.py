@@ -23,9 +23,29 @@ class Dense:
             n_inputs: Number of input features.
             n_neurons: Number of neurons (output features).
             rng: Random generator for reproducibility. If None, rng = np.random.default_rng() is used.
+
+        Raises:
+            TypeError: If ``n_inputs`` or ``n_neurons`` is not an integer or a NumPy integer; booleans
+                and NumPy timedelta64 are rejected.
+            ValueError: If ``n_inputs`` or ``n_neurons`` is not positive.
         """
+        for name, value in (
+            ("number of inputs", n_inputs),
+            ("number of neurons", n_neurons),
+        ):
+            if not isinstance(value, (int, np.integer)) or isinstance(
+                value, (bool, np.timedelta64)
+            ):
+                raise TypeError(f"The {name} must be an integer.")
+
+            if value < 1:
+                raise ValueError(f"The {name} must be positive.")
         if rng is None:
             rng = np.random.default_rng()
+
+        n_inputs = int(n_inputs)
+        n_neurons = int(n_neurons)
+
         self.weights = rng.normal(0, 1 / np.sqrt(n_inputs), size=(n_inputs, n_neurons))
         self.biases = np.zeros((n_neurons,))
         self.n_inputs = n_inputs
