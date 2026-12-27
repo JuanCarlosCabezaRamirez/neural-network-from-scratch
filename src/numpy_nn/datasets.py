@@ -56,8 +56,8 @@ def make_blobs(
     are center plus std multiplied by Gaussian noise. Sample i gets class
     i modulo K, so classes are balanced up to one sample. The data is not shuffled.
 
-    If ``std`` is large relative to the distance between neighboring centers
-    the classes overlap and 100% accuracy is impossible.
+    As the standard deviation increases relative to the distance between neighboring centers,
+    the classes overlap more, making classification generally more difficult.
 
     Args:
         n_samples: Number of samples N.

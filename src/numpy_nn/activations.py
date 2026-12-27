@@ -1,5 +1,6 @@
-"""Because dense layer forward passes consists of a linear operation, the combination of
-forward passes will remain linear. To avoid this, we implement activation functions.
+"""A dense layer performs an affine transformation. The composition of affine transformations
+remains affine. To avoid this, we implement activation functions, which allow neural networks
+to learn non-linear relationships.
 
 Activation functions are non-linear functions that modify the outputs of a dense layer.
 Consequently, we are able to have non-linear outputs in our neural network which enable it
@@ -228,7 +229,7 @@ class Tanh:
         return dx
 
     def parameters(self) -> list[ParameterGradient]:
-        """Return an empty list, as hypeborlic tangent does not have trainable parameters.
+        """Return an empty list, as hyperbolic tangent does not have trainable parameters.
 
         It exists so that ``Sequential`` can treat every layer in the same way.
         """

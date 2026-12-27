@@ -12,7 +12,7 @@ class Dense:
     Every neuron of n_neurons computes a weighted sum of the inputs, plus the bias.
 
     Weights are drawn from a Gaussian distribution with mean 0 and standard deviation of 1/sqrt(n_inputs)
-    to avoid neuron's numbers growing without bound with the layer width.
+    to help preserve the variance of preactivations as the number of inputs increases.
     Biases start at zero.
     """
 
