@@ -1,13 +1,12 @@
 import numpy as np
-from numpy.typing import NDArray
 
-from numpy_nn._types import FloatArray
+from numpy_nn._types import FloatArray, IntegerArray
 from numpy_nn._validate import validate_integer
 
 
 def make_xor(
     n_samples: int, noise: float, rng: np.random.Generator
-) -> tuple[FloatArray, NDArray[np.int64]]:
+) -> tuple[FloatArray, IntegerArray]:
     """Generate noisy XOR data.
 
     Samples cycle through the corners (0,0), (1,0), (0,1), (1,1), which have
@@ -50,7 +49,7 @@ def make_blobs(
     std: float,
     rng: np.random.Generator,
     radius: float = 3.0,
-) -> tuple[FloatArray, NDArray[np.int64]]:
+) -> tuple[FloatArray, IntegerArray]:
     """Generate Gaussian clouds centered on a circle.
 
     Class k has center radius * (cos(2*pi*k/K), sin(2*pi*k/K)) and samples
@@ -97,7 +96,7 @@ def make_blobs(
     return (samples, labels)
 
 
-def load_breast_cancer_xy() -> tuple[FloatArray, NDArray[np.int64]]:
+def load_breast_cancer_xy() -> tuple[FloatArray, IntegerArray]:
     """Load the Breast Cancer Wisconsin (Diagnostic) dataset.
 
     Each sample contains 30 numerical features computed from an image of a
@@ -121,7 +120,7 @@ def load_breast_cancer_xy() -> tuple[FloatArray, NDArray[np.int64]]:
     return (x, y)
 
 
-def load_digits_xy() -> tuple[FloatArray, NDArray[np.int64]]:
+def load_digits_xy() -> tuple[FloatArray, IntegerArray]:
     """Load the handwritten digits dataset.
 
     Each sample represents an 8x8 grayscale image converted to 64 features.

@@ -2,9 +2,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
-from numpy.typing import NDArray
 
-from numpy_nn._types import FloatArray, ParameterGradient
+from numpy_nn._types import FloatArray, IntegerArray, ParameterGradient
 from numpy_nn._validate import validate_integer
 from numpy_nn.data import make_batches
 from numpy_nn.evaluation import evaluate
@@ -42,13 +41,13 @@ def train(
     loss: MSELoss | SoftmaxCrossEntropy,
     optimizer: SGD | AdamW,
     x: FloatArray,
-    y: FloatArray | NDArray[np.int64],
+    y: FloatArray | IntegerArray,
     epochs: int,
     batch_size: int,
     rng: np.random.Generator,
     x_val: FloatArray | None = None,
-    y_val: FloatArray | NDArray[np.int64] | None = None,
-    metric: Callable[[FloatArray, NDArray[np.int64]], float] | None = None,
+    y_val: FloatArray | IntegerArray | None = None,
+    metric: Callable[[FloatArray, IntegerArray], float] | None = None,
     l2: float = 0.0,
 ) -> History:
     """Train ``model`` with mini-batch gradient descent.

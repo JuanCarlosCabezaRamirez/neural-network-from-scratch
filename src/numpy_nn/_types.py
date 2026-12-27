@@ -4,6 +4,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 FloatArray: TypeAlias = NDArray[np.float64]
+IntegerArray: TypeAlias = NDArray[np.int64]
 ParameterGradient: TypeAlias = tuple[FloatArray, FloatArray | None]
 
 

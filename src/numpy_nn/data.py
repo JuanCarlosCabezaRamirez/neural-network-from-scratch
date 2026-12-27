@@ -1,12 +1,12 @@
 import numpy as np
-from numpy.typing import NDArray
 
+from numpy_nn._types import IntegerArray
 from numpy_nn._validate import validate_integer
 
 
 def make_batches(
     n_samples: int, batch_size: int, rng: np.random.Generator
-) -> list[NDArray[np.int64]]:
+) -> list[IntegerArray]:
     """Creates a partition of the sample indices, so the mini-batches
     are disjoint and cover all the dataset, which forms an epoch.
 
@@ -45,7 +45,7 @@ def make_batches(
 
 def split_indices(
     n_samples: int, val_fraction: float, test_fraction: float, rng: np.random.Generator
-) -> tuple[NDArray[np.int64], NDArray[np.int64], NDArray[np.int64]]:
+) -> tuple[IntegerArray, IntegerArray, IntegerArray]:
     """Split the sample indices into training, validation and test sets.
     Like ``make_batches``, this function partitions a random permutation
     of the sample indices.
@@ -95,11 +95,11 @@ def split_indices(
 
 
 def stratified_split_indices(
-    labels: NDArray[np.int64],
+    labels: IntegerArray,
     val_fraction: float,
     test_fraction: float,
     rng: np.random.Generator,
-) -> tuple[NDArray[np.int64], NDArray[np.int64], NDArray[np.int64]]:
+) -> tuple[IntegerArray, IntegerArray, IntegerArray]:
     """Split the sample indices into training, validation and test sets.
     Unlike ``split_indices``, this function approximately preserves the original
     class proportions in every set.

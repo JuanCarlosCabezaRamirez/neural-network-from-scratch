@@ -1,10 +1,9 @@
 import numpy as np
-from numpy.typing import NDArray
 
-from numpy_nn._types import FloatArray
+from numpy_nn._types import FloatArray, IntegerArray
 
 
-def accuracy(logits: FloatArray, labels: NDArray[np.int64]) -> float:
+def accuracy(logits: FloatArray, labels: IntegerArray) -> float:
     """Fraction of samples whose highest-scoring class equals the label.
 
     The prediction is the argmax of each row of logits. Softmax is not needed,
@@ -44,7 +43,7 @@ def accuracy(logits: FloatArray, labels: NDArray[np.int64]) -> float:
 
 
 def majority_baseline_accuracy(
-    train_labels: NDArray[np.int64], eval_labels: NDArray[np.int64]
+    train_labels: IntegerArray, eval_labels: IntegerArray
 ) -> float:
     """Compute the accuracy of a classifier that always predicts the most
     frequent class in the training dataset.
@@ -85,9 +84,7 @@ def majority_baseline_accuracy(
     return np.count_nonzero(eval_mask) / eval_mask.size
 
 
-def confusion_matrix(
-    logits: FloatArray, labels: NDArray[np.int64]
-) -> NDArray[np.int64]:
+def confusion_matrix(logits: FloatArray, labels: IntegerArray) -> IntegerArray:
     """Count the predictions of each class for every true class.
 
     Every entry matrix[i,j] contains the number of samples whose true
