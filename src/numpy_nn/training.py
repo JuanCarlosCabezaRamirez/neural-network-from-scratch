@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from numpy.typing import NDArray
 
+from numpy_nn._types import FloatArray, ParameterGradient
 from numpy_nn._validate import validate_integer
 from numpy_nn.data import make_batches
 from numpy_nn.evaluation import evaluate
@@ -40,14 +41,14 @@ def train(
     model: Sequential,
     loss: MSELoss | SoftmaxCrossEntropy,
     optimizer: SGD | AdamW,
-    x: NDArray[np.float64],
-    y: NDArray[np.float64] | NDArray[np.int64],
+    x: FloatArray,
+    y: FloatArray | NDArray[np.int64],
     epochs: int,
     batch_size: int,
     rng: np.random.Generator,
-    x_val: NDArray[np.float64] | None = None,
-    y_val: NDArray[np.float64] | NDArray[np.int64] | None = None,
-    metric: Callable[[NDArray[np.float64], NDArray[np.int64]], float] | None = None,
+    x_val: FloatArray | None = None,
+    y_val: FloatArray | NDArray[np.int64] | None = None,
+    metric: Callable[[FloatArray, NDArray[np.int64]], float] | None = None,
     l2: float = 0.0,
 ) -> History:
     """Train ``model`` with mini-batch gradient descent.
@@ -165,8 +166,8 @@ def train(
 
 
 def _apply_l2(
-    parameters: list[tuple[NDArray[np.float64], NDArray[np.float64] | None]], l2: float
-) -> list[tuple[NDArray[np.float64], NDArray[np.float64] | None]]:
+    parameters: list[ParameterGradient], l2: float
+) -> list[ParameterGradient]:
     """Add the contribution of L2 regularization to weight gradients.
 
     For a weight matrix W, the contribution of its L2 regularization penalty

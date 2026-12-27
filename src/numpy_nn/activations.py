@@ -11,7 +11,8 @@ In this file, we implement some of the main activation functions.
 from __future__ import annotations
 
 import numpy as np
-from numpy.typing import NDArray
+
+from numpy_nn._types import FloatArray, ParameterGradient
 
 
 class ReLU:
@@ -23,9 +24,9 @@ class ReLU:
     """
 
     def __init__(self) -> None:
-        self._output: NDArray[np.float64] | None = None
+        self._output: FloatArray | None = None
 
-    def forward(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
+    def forward(self, x: FloatArray) -> FloatArray:
         """Apply ReLU element-wise and cache the output.
 
         Args:
@@ -38,7 +39,7 @@ class ReLU:
         self._output = result
         return result
 
-    def backward(self, dy: NDArray[np.float64]) -> NDArray[np.float64]:
+    def backward(self, dy: FloatArray) -> FloatArray:
         """Backpropagate the loss gradient through ReLU.
 
         Given dy = dL/dY, the gradient of the loss with respect to the output of this ReLU activation,
@@ -76,9 +77,7 @@ class ReLU:
         dx = dy * f_derivative
         return dx
 
-    def parameters(
-        self,
-    ) -> list[tuple[NDArray[np.float64], NDArray[np.float64] | None]]:
+    def parameters(self) -> list[ParameterGradient]:
         """Return an empty list, as ReLU does not have trainable parameters.
 
         It exists so that ``Sequential`` can treat every layer in the same way.
@@ -106,9 +105,9 @@ class Sigmoid:
     """
 
     def __init__(self) -> None:
-        self._output: NDArray[np.float64] | None = None
+        self._output: FloatArray | None = None
 
-    def forward(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
+    def forward(self, x: FloatArray) -> FloatArray:
         """Apply Sigmoid function element-wise and cache the output.
 
         Args:
@@ -128,7 +127,7 @@ class Sigmoid:
         self._output = result
         return result
 
-    def backward(self, dy: NDArray[np.float64]) -> NDArray[np.float64]:
+    def backward(self, dy: FloatArray) -> FloatArray:
         """Backpropagate the loss gradient through Sigmoid.
 
         Given dy = dL/dY, the gradient of the loss with respect to the output of this Sigmoid activation,
@@ -162,9 +161,7 @@ class Sigmoid:
         dx = dy * f_derivative
         return dx
 
-    def parameters(
-        self,
-    ) -> list[tuple[NDArray[np.float64], NDArray[np.float64] | None]]:
+    def parameters(self) -> list[ParameterGradient]:
         """Return an empty list, as Sigmoid does not have trainable parameters.
 
         It exists so that ``Sequential`` can treat every layer in the same way.
@@ -180,9 +177,9 @@ class Tanh:
     """
 
     def __init__(self) -> None:
-        self._output: NDArray[np.float64] | None = None
+        self._output: FloatArray | None = None
 
-    def forward(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
+    def forward(self, x: FloatArray) -> FloatArray:
         """Apply the hyperbolic tangent element-wise and cache the output.
 
         Args:
@@ -196,7 +193,7 @@ class Tanh:
         self._output = result
         return result
 
-    def backward(self, dy: NDArray[np.float64]) -> NDArray[np.float64]:
+    def backward(self, dy: FloatArray) -> FloatArray:
         """Backpropagate the loss gradient through Tanh.
 
         Given dy = dL/dY, the gradient of the loss with respect to the output of this hyperbolic tangent
@@ -230,9 +227,7 @@ class Tanh:
         dx = dy * f_derivative
         return dx
 
-    def parameters(
-        self,
-    ) -> list[tuple[NDArray[np.float64], NDArray[np.float64] | None]]:
+    def parameters(self) -> list[ParameterGradient]:
         """Return an empty list, as hypeborlic tangent does not have trainable parameters.
 
         It exists so that ``Sequential`` can treat every layer in the same way.

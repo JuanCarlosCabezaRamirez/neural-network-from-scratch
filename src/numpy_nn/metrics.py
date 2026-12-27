@@ -1,8 +1,10 @@
 import numpy as np
 from numpy.typing import NDArray
 
+from numpy_nn._types import FloatArray
 
-def accuracy(logits: NDArray[np.float64], labels: NDArray[np.int64]) -> float:
+
+def accuracy(logits: FloatArray, labels: NDArray[np.int64]) -> float:
     """Fraction of samples whose highest-scoring class equals the label.
 
     The prediction is the argmax of each row of logits. Softmax is not needed,
@@ -84,7 +86,7 @@ def majority_baseline_accuracy(
 
 
 def confusion_matrix(
-    logits: NDArray[np.float64], labels: NDArray[np.int64]
+    logits: FloatArray, labels: NDArray[np.int64]
 ) -> NDArray[np.int64]:
     """Count the predictions of each class for every true class.
 

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import numpy as np
-from numpy.typing import NDArray
 
+from numpy_nn._types import FloatArray, ParameterGradient
 from numpy_nn._validate import validate_integer
 
 
@@ -44,11 +44,11 @@ class Dense:
         self.n_inputs = n_inputs
         self.n_neurons = n_neurons
 
-        self._x: NDArray[np.float64] | None = None
-        self.grad_weights: NDArray[np.float64] | None = None
-        self.grad_biases: NDArray[np.float64] | None = None
+        self._x: FloatArray | None = None
+        self.grad_weights: FloatArray | None = None
+        self.grad_biases: FloatArray | None = None
 
-    def forward(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
+    def forward(self, x: FloatArray) -> FloatArray:
         """Compute the layer output for a batch of samples and stores a reference to x,
         so modifying x in place before backward gives wrong gradients.
 
@@ -75,7 +75,7 @@ class Dense:
 
         return x @ self.weights + self.biases
 
-    def backward(self, dy: NDArray[np.float64]) -> NDArray[np.float64]:
+    def backward(self, dy: FloatArray) -> FloatArray:
         """Backpropagate the loss gradient through the layer.
 
         Given dy = dL/dY, the gradient of the loss with respect to this layer's
@@ -112,9 +112,7 @@ class Dense:
         dx = dy @ self.weights.T
         return dx
 
-    def parameters(
-        self,
-    ) -> list[tuple[NDArray[np.float64], NDArray[np.float64] | None]]:
+    def parameters(self) -> list[ParameterGradient]:
         """Return the trainable parameters with their gradients.
 
         Returns:

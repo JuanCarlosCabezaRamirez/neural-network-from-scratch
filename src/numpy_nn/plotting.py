@@ -2,16 +2,17 @@ import numpy as np
 from matplotlib.figure import Figure
 from numpy.typing import NDArray
 
+from numpy_nn._types import FloatArray
 from numpy_nn.sequential import Sequential
 from numpy_nn.training import History
 
 
 def decision_grid(
     model: Sequential,
-    x: NDArray[np.float64],
+    x: FloatArray,
     resolution: int = 200,
     margin: float = 0.5,
-) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.int64]]:
+) -> tuple[FloatArray, FloatArray, NDArray[np.int64]]:
     """Compute the predicted classes on a two-dimensional grid.
 
     The grid covers the range of both input features, extended by
@@ -114,7 +115,7 @@ def plot_history(history: History) -> Figure:
 
 def plot_decision_boundary(
     model: Sequential,
-    x: NDArray[np.float64],
+    x: FloatArray,
     y: NDArray[np.int64],
     title: str | None = None,
     resolution: int = 200,

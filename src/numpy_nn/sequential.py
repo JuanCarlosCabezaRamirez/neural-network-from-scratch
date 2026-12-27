@@ -1,5 +1,4 @@
-import numpy as np
-from numpy.typing import NDArray
+from numpy_nn._types import FloatArray, ParameterGradient
 
 
 class Sequential:
@@ -33,7 +32,7 @@ class Sequential:
 
         self._layers = layers
 
-    def forward(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
+    def forward(self, x: FloatArray) -> FloatArray:
         """Run the input through every layer, starting from the first layer up to the last one.
 
         Args:
@@ -50,7 +49,7 @@ class Sequential:
             current_x = layer.forward(current_x)
         return current_x
 
-    def backward(self, dy: NDArray[np.float64]) -> NDArray[np.float64]:
+    def backward(self, dy: FloatArray) -> FloatArray:
         """Backpropagate through every layer, starting from the last layer up to the first one.
 
         Args:
@@ -70,9 +69,7 @@ class Sequential:
             current_dx = layer.backward(current_dx)
         return current_dx
 
-    def parameters(
-        self,
-    ) -> list[tuple[NDArray[np.float64], NDArray[np.float64] | None]]:
+    def parameters(self) -> list[ParameterGradient]:
         """List every trainable parameter together with its gradient.
 
         The list is built at each call in layer order (weights, then biases,

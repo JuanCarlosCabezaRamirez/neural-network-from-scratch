@@ -1,12 +1,13 @@
 from collections.abc import Iterable
 
 import numpy as np
-from numpy.typing import NDArray
+
+from numpy_nn._types import FloatArray, ParameterGradient
 
 
 def _validate_pairs(
-    parameters: Iterable[tuple[NDArray[np.float64], NDArray[np.float64] | None]],
-) -> list[tuple[NDArray[np.float64], NDArray[np.float64]]]:
+    parameters: Iterable[ParameterGradient],
+) -> list[tuple[FloatArray, FloatArray]]:
     """Validate the parameter-gradient pairs before updating the neural network.
 
     The iterable is converted to a list in order to keep being able to iterate over it after
@@ -74,14 +75,9 @@ class SGD:
             raise ValueError(f"Expected momentum to be in [0,1), got {momentum}.")
         self.lr = lr
         self.momentum = momentum
-        self._velocities: dict[
-            int, tuple[NDArray[np.float64], NDArray[np.float64]]
-        ] = {}
+        self._velocities: dict[int, tuple[FloatArray, FloatArray]] = {}
 
-    def step(
-        self,
-        parameters: Iterable[tuple[NDArray[np.float64], NDArray[np.float64] | None]],
-    ) -> None:
+    def step(self, parameters: Iterable[ParameterGradient]) -> None:
         """Apply one gradient descent step to every parameter.
 
         If momentum is not zero, velocities are stored using the identity of each
@@ -207,13 +203,10 @@ class AdamW:
         self.weight_decay = weight_decay
         self._state: dict[
             int,
-            tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64], int],
+            tuple[FloatArray, FloatArray, FloatArray, int],
         ] = {}
 
-    def step(
-        self,
-        parameters: Iterable[tuple[NDArray[np.float64], NDArray[np.float64] | None]],
-    ) -> None:
+    def step(self, parameters: Iterable[ParameterGradient]) -> None:
         """Apply one AdamW update to every parameter.
 
         Each parameter has its own first moment and second moment, which are initialized to NumPy

@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
+from numpy_nn._types import FloatArray
 from numpy_nn.activations import Tanh
 from numpy_nn.data import split_indices, stratified_split_indices
 from numpy_nn.layers import Dense
@@ -29,7 +30,7 @@ TEST_FRACTION = 0.2
 
 def run_experiment(
     name: str,
-    x: NDArray[np.float64],
+    x: FloatArray,
     y: NDArray[np.int64],
     hidden: int,
     epochs: int,

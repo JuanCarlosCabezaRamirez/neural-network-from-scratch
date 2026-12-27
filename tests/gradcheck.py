@@ -3,12 +3,13 @@
 from collections.abc import Callable
 
 import numpy as np
-from numpy.typing import NDArray
+
+from numpy_nn._types import FloatArray
 
 
 def numerical_gradient(
-    f: Callable[[], float], array: NDArray[np.float64], eps: float = 1e-6
-) -> NDArray[np.float64]:
+    f: Callable[[], float], array: FloatArray, eps: float = 1e-6
+) -> FloatArray:
     """Estimate the gradient of the scalar function f with respect to `array`.
 
     Uses central differences. `array` is perturbed IN PLACE, one entry at a

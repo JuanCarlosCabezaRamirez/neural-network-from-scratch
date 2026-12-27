@@ -9,6 +9,8 @@ dL/d(predictions) with ``backward``.
 import numpy as np
 from numpy.typing import NDArray
 
+from numpy_nn._types import FloatArray
+
 
 class MSELoss:
     """Mean squared error, averaged over all elements.
@@ -23,11 +25,9 @@ class MSELoss:
     """
 
     def __init__(self) -> None:
-        self._diff: NDArray[np.float64] | None = None
+        self._diff: FloatArray | None = None
 
-    def forward(
-        self, y_pred: NDArray[np.float64], y_true: NDArray[np.float64]
-    ) -> float:
+    def forward(self, y_pred: FloatArray, y_true: FloatArray) -> float:
         """Compute the mean squared error.
 
         Args:
@@ -55,7 +55,7 @@ class MSELoss:
         self._diff = y_pred - y_true
         return float(np.mean(self._diff**2))
 
-    def backward(self) -> NDArray[np.float64]:
+    def backward(self) -> FloatArray:
         """Compute the gradient of the loss with respect to the predictions.
 
         Returns:
@@ -88,12 +88,10 @@ class SoftmaxCrossEntropy:
     """
 
     def __init__(self) -> None:
-        self._probs: NDArray[np.float64] | None = None
+        self._probs: FloatArray | None = None
         self._labels: NDArray[np.integer] | None = None
 
-    def forward(
-        self, logits: NDArray[np.float64], labels: NDArray[np.integer]
-    ) -> float:
+    def forward(self, logits: FloatArray, labels: NDArray[np.integer]) -> float:
         """Compute the mean cross-entropy of softmax(logits) against labels.
 
         Args:
@@ -136,7 +134,7 @@ class SoftmaxCrossEntropy:
 
         return float(-log_probs[np.arange(log_probs.shape[0]), labels].mean())
 
-    def backward(self) -> NDArray[np.float64]:
+    def backward(self) -> FloatArray:
         """Compute the gradient of the loss with respect to the logits.
 
         Returns:

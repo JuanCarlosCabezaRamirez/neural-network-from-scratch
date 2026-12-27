@@ -1,5 +1,6 @@
 import numpy as np
-from numpy.typing import NDArray
+
+from numpy_nn._types import FloatArray
 
 
 class Standardizer:
@@ -25,10 +26,10 @@ class Standardizer:
 
     def __init__(self) -> None:
         """Initialize the standardizer with None as mean and scale."""
-        self.mean: NDArray[np.float64] | None = None
-        self.scale: NDArray[np.float64] | None = None
+        self.mean: FloatArray | None = None
+        self.scale: FloatArray | None = None
 
-    def fit(self, x: NDArray[np.float64]) -> "Standardizer":
+    def fit(self, x: FloatArray) -> "Standardizer":
         """Compute and store the mean and the scale of each feature.
 
         Constant features are assigned a scale of 1 to avoid division by zero.
@@ -60,7 +61,7 @@ class Standardizer:
 
         return self
 
-    def transform(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
+    def transform(self, x: FloatArray) -> FloatArray:
         """Standardize the inputs using the statistics stored by ``fit``.
 
         The corresponding mean is subtracted from each feature and the result is divided

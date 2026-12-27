@@ -1,6 +1,7 @@
 import numpy as np
 from numpy.typing import NDArray
 
+from numpy_nn._types import FloatArray
 from numpy_nn.losses import MSELoss, SoftmaxCrossEntropy
 from numpy_nn.sequential import Sequential
 
@@ -8,8 +9,8 @@ from numpy_nn.sequential import Sequential
 def evaluate(
     model: Sequential,
     loss: MSELoss | SoftmaxCrossEntropy,
-    x: NDArray[np.float64],
-    y: NDArray[np.float64] | NDArray[np.int64],
+    x: FloatArray,
+    y: FloatArray | NDArray[np.int64],
 ) -> float:
     """Compute the loss of a model on a given dataset.
 
