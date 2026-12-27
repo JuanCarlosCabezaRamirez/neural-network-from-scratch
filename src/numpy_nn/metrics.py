@@ -18,7 +18,9 @@ def accuracy(logits: NDArray[np.float64], labels: NDArray[np.int64]) -> float:
 
     Raises:
         ValueError: If logits are not a non-empty 2D array, if labels do
-            not have shape (N,), or if labels are not of integer dtype.
+            not have shape (N,), if labels are not of integer dtype or if
+            any label is outside [0,C), where C is the number of columns of
+            the logits matrix.
     """
     if logits.size == 0 or logits.ndim != 2:
         raise ValueError(
@@ -32,6 +34,8 @@ def accuracy(logits: NDArray[np.float64], labels: NDArray[np.int64]) -> float:
         raise ValueError(
             f"Labels can only contain integers, got that labels has type: {labels.dtype}."
         )
+    if np.any(labels < 0) or np.any(labels >= logits.shape[1]):
+        raise ValueError(f"Labels must be between 0 and {logits.shape[1] - 1}.")
     pred = np.argmax(logits, axis=1)
 
     return float((pred == labels).mean())

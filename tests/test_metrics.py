@@ -70,6 +70,8 @@ def test_inputs_not_mutated():
         (np.zeros((3, 2)), np.array([0, 1])),  # wrong length
         (np.zeros((3, 2)), np.zeros((3, 1), dtype=int)),  # wrong ndim
         (np.zeros((3, 2)), np.array([0.0, 1.0, 0.0])),  # float labels
+        (np.zeros((3, 2)), np.array([0, -1, 1])),  # negative label
+        (np.zeros((3, 2)), np.array([0, 2, 1])),  # label equal to the class count
     ],
 )
 def test_invalid_inputs_raise(logits, labels):
