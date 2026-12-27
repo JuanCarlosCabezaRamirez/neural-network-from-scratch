@@ -1,4 +1,6 @@
-from numpy_nn._types import FloatArray, ParameterGradient
+from collections.abc import Iterable
+
+from numpy_nn._types import FloatArray, Layer, ParameterGradient
 
 
 class Sequential:
@@ -11,11 +13,11 @@ class Sequential:
     caller.
     """
 
-    def __init__(self, layers: list) -> None:
+    def __init__(self, layers: Iterable[Layer]) -> None:
         """Store the layers.
 
         Args:
-            layers: List of layers (Dense or activations), in forward order.
+            layers: Iterable of layers (Dense or activations), in forward order.
 
         Raises:
             ValueError: If ``layers`` is empty or contains the same layer instance
