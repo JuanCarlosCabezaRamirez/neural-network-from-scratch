@@ -5,6 +5,18 @@ from numpy.testing import assert_array_equal
 from numpy_nn.data import make_batches, split_indices
 
 CASES = [(10, 3), (10, 5), (10, 10), (10, 1), (7, 20), (1, 1), (20, 4)]
+NON_INTEGER_COUNTS = [
+    10.0,
+    2.5,
+    np.float64(3.0),
+    "10",
+    None,
+    True,
+    False,
+    np.bool_(True),
+    np.bool_(False),
+    np.timedelta64(1, "D"),
+]
 
 
 @pytest.mark.parametrize(("n", "b"), CASES)
@@ -21,6 +33,21 @@ def test_batch_sizes(n, b):
     if b > n:
         expected = [n]
     assert [len(batch) for batch in batches] == expected
+
+
+def test_int8_batch_size_does_not_overflow():
+    batches = make_batches(120, np.int8(50), np.random.default_rng(0))
+    assert [len(batch) for batch in batches] == [50, 50, 20]
+    assert_array_equal(np.sort(np.concatenate(batches)), np.arange(120))
+
+
+@pytest.mark.parametrize("dtype", [np.int8, np.int64, np.uint8, np.uint64])
+def test_numpy_integer_arguments_give_same_batches(dtype):
+    expected = make_batches(20, 6, np.random.default_rng(42))
+    actual = make_batches(dtype(20), dtype(6), np.random.default_rng(42))
+    assert len(actual) == len(expected)
+    for a, b in zip(actual, expected):
+        assert_array_equal(a, b)
 
 
 def test_indices_are_integers():
@@ -58,6 +85,49 @@ def test_order_changes_between_epochs():
 def test_invalid_arguments_raise(n, b):
     with pytest.raises(ValueError):
         make_batches(n, b, np.random.default_rng(0))
+
+
+@pytest.mark.parametrize("value", NON_INTEGER_COUNTS)
+def test_batches_reject_non_integer_arguments(value):
+    rng = np.random.default_rng(0)
+    with pytest.raises(TypeError, match="must be an integer"):
+        make_batches(value, 3, rng)
+    with pytest.raises(TypeError, match="must be an integer"):
+        make_batches(10, value, rng)
+
+
+@pytest.mark.parametrize(
+    "n, b, error",
+    [
+        (0, 3, ValueError),
+        (10, -1, ValueError),
+        (10.0, 3, TypeError),
+        (10, True, TypeError),
+    ],
+)
+def test_invalid_batch_arguments_leave_rng_unchanged(n, b, error):
+    rng = np.random.default_rng(42)
+    before = rng.bit_generator.state
+    with pytest.raises(error):
+        make_batches(n, b, rng)
+    assert rng.bit_generator.state == before
+
+
+@pytest.mark.parametrize("value", NON_INTEGER_COUNTS)
+def test_split_rejects_non_integer_sample_counts(value):
+    rng = np.random.default_rng(42)
+    before = rng.bit_generator.state
+    with pytest.raises(TypeError, match="must be an integer"):
+        split_indices(value, 0.2, 0.1, rng)
+    assert rng.bit_generator.state == before
+
+
+@pytest.mark.parametrize("dtype", [np.int8, np.int64, np.uint8, np.uint64])
+def test_numpy_integer_sample_count_gives_same_split(dtype):
+    expected = split_indices(103, 0.2, 0.1, np.random.default_rng(42))
+    actual = split_indices(dtype(103), 0.2, 0.1, np.random.default_rng(42))
+    for a, b in zip(actual, expected):
+        assert_array_equal(a, b)
 
 
 def test_split_is_a_partition():

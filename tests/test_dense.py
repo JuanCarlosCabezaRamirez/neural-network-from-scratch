@@ -58,9 +58,9 @@ def test_default_rng_is_accepted():
 
 @pytest.mark.parametrize("value", [0, -1, np.int32(0), np.int64(-1)])
 def test_rejects_non_positive_dimensions(value):
-    with pytest.raises(ValueError, match="must be positive"):
+    with pytest.raises(ValueError, match=r"must be at least 1\b"):
         make_layer(value, 3)
-    with pytest.raises(ValueError, match="must be positive"):
+    with pytest.raises(ValueError, match=r"must be at least 1\b"):
         make_layer(2, value)
 
 

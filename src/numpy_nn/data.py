@@ -1,6 +1,8 @@
 import numpy as np
 from numpy.typing import NDArray
 
+from numpy_nn._validate import validate_integer
+
 
 def make_batches(
     n_samples: int, batch_size: int, rng: np.random.Generator
@@ -27,12 +29,16 @@ def make_batches(
         except possibly the last one.
 
     Raises:
+        TypeError: If ``n_samples`` or ``batch_size`` is not an integer or a NumPy integer; booleans
+            and NumPy timedelta64 are rejected.
         ValueError: If ``n_samples`` or ``batch_size`` is not positive.
     """
-    if n_samples <= 0:
-        raise ValueError(f"The number of samples must be positive, got {n_samples}.")
-    if batch_size <= 0:
-        raise ValueError(f"The batch size must be positive, got {batch_size}.")
+    validate_integer("The number of samples", n_samples, minimum=1)
+    validate_integer("The batch size", batch_size, minimum=1)
+
+    n_samples = int(n_samples)
+    batch_size = int(batch_size)
+
     perm = rng.permutation(n_samples)
     return [perm[i : i + batch_size] for i in range(0, n_samples, batch_size)]
 
@@ -60,15 +66,16 @@ def split_indices(
         and (n_test,), respectively.
 
     Raises:
+        TypeError: If ``n_samples`` is not an integer or a NumPy integer; booleans
+            and NumPy timedelta64 are rejected.
         ValueError: If ``n_samples`` is not positive, if a fraction
             is outside the interval (0, 1), their sum is greater than or equal to 1,
             or any of the three sets is empty after rounding.
     """
 
-    if n_samples <= 0:
-        raise ValueError(
-            f"The number of samples must be a positive integer, got {n_samples}."
-        )
+    validate_integer("The number of samples", n_samples, minimum=1)
+    n_samples = int(n_samples)
+
     if not 0 < val_fraction < 1 or not 0 < test_fraction < 1:
         raise ValueError("Fractions must be a real number in (0,1)")
     if val_fraction + test_fraction >= 1:

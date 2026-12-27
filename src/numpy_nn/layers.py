@@ -3,6 +3,8 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import NDArray
 
+from numpy_nn._validate import validate_integer
+
 
 class Dense:
     """Fully connected layer that computes ``Y = x @ W + b``.
@@ -29,17 +31,8 @@ class Dense:
                 and NumPy timedelta64 are rejected.
             ValueError: If ``n_inputs`` or ``n_neurons`` is not positive.
         """
-        for name, value in (
-            ("number of inputs", n_inputs),
-            ("number of neurons", n_neurons),
-        ):
-            if not isinstance(value, (int, np.integer)) or isinstance(
-                value, (bool, np.timedelta64)
-            ):
-                raise TypeError(f"The {name} must be an integer.")
-
-            if value < 1:
-                raise ValueError(f"The {name} must be positive.")
+        validate_integer("The number of inputs", n_inputs, minimum=1)
+        validate_integer("The number of neurons", n_neurons, minimum=1)
         if rng is None:
             rng = np.random.default_rng()
 

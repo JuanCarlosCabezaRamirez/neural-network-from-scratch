@@ -1,6 +1,8 @@
 import numpy as np
 from numpy.typing import NDArray
 
+from numpy_nn._validate import validate_integer
+
 
 def make_xor(
     n_samples: int, noise: float, rng: np.random.Generator
@@ -21,10 +23,12 @@ def make_xor(
         x of shape (N, 2), float64, and y of shape (N,), int64, in {0, 1}.
 
     Raises:
-        ValueError: If ``n_samples`` is not positive or ``noise`` negative.
+        TypeError: If ``n_samples`` is not an integer or a NumPy integer; booleans
+            and NumPy timedelta64 are rejected.
+        ValueError: If ``n_samples`` is not positive or ``noise`` is negative.
     """
-    if n_samples <= 0:
-        raise ValueError("The number of samples must be positive.")
+    validate_integer("The number of samples", n_samples, minimum=1)
+    n_samples = int(n_samples)
 
     if noise < 0:
         raise ValueError("Noise cannot be negative.")
@@ -65,20 +69,23 @@ def make_blobs(
         x of shape (N, 2) and y of shape (N,).
 
     Raises:
+        TypeError: If ``n_samples`` or ``n_classes`` is not an integer or a NumPy integer; booleans
+            and NumPy timedelta64 are rejected.
         ValueError: If n_samples is not positive, n_classes is not at least 2,
-        std is negative or radius is not positive.
+            std is negative or radius is not positive.
     """
-    if n_samples <= 0:
-        raise ValueError("The number of samples must be positive.")
 
-    if n_classes < 2:
-        raise ValueError("The number of classes must be greater than 1.")
+    validate_integer("The number of samples", n_samples, minimum=1)
+    validate_integer("The number of classes", n_classes, minimum=2)
 
     if std < 0:
         raise ValueError("Standard deviation cannot be negative.")
 
     if radius <= 0:
         raise ValueError("The radius must be positive.")
+
+    n_samples = int(n_samples)
+    n_classes = int(n_classes)
 
     angles = 2 * np.pi * np.arange(n_classes) / n_classes
     centers = radius * np.column_stack((np.cos(angles), np.sin(angles)))
