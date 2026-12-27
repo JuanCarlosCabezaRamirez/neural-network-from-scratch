@@ -25,13 +25,14 @@ def make_xor(
     Raises:
         TypeError: If ``n_samples`` is not an integer or a NumPy integer; booleans
             and NumPy timedelta64 are rejected.
-        ValueError: If ``n_samples`` is not positive or ``noise`` is negative.
+        ValueError: If ``n_samples`` is not positive or ``noise`` is negative or is not
+            a finite number.
     """
     validate_integer("The number of samples", n_samples, minimum=1)
     n_samples = int(n_samples)
 
-    if noise < 0:
-        raise ValueError("Noise cannot be negative.")
+    if noise < 0 or not np.isfinite(noise):
+        raise ValueError("Noise must be a finite non-negative number.")
 
     corners = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
     labels_corners = np.array([0, 1, 1, 0], dtype=np.int64)
@@ -72,17 +73,17 @@ def make_blobs(
         TypeError: If ``n_samples`` or ``n_classes`` is not an integer or a NumPy integer; booleans
             and NumPy timedelta64 are rejected.
         ValueError: If n_samples is not positive, n_classes is not at least 2,
-            std is negative or radius is not positive.
+            std is negative or not a finite number, or radius is not a finite positive number.
     """
 
     validate_integer("The number of samples", n_samples, minimum=1)
     validate_integer("The number of classes", n_classes, minimum=2)
 
-    if std < 0:
-        raise ValueError("Standard deviation cannot be negative.")
+    if std < 0 or not np.isfinite(std):
+        raise ValueError("Standard deviation must be a finite non-negative number.")
 
-    if radius <= 0:
-        raise ValueError("The radius must be positive.")
+    if radius <= 0 or not np.isfinite(radius):
+        raise ValueError("The radius must be a finite positive number.")
 
     n_samples = int(n_samples)
     n_classes = int(n_classes)

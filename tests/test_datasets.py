@@ -15,6 +15,7 @@ NON_INTEGER_COUNTS = [
     np.bool_(False),
     np.timedelta64(3, "D"),
 ]
+NON_FINITE_VALUES = [np.nan, np.inf, -np.inf]
 
 
 def test_xor_shapes_and_dtypes():
@@ -27,6 +28,12 @@ def test_xor_shapes_and_dtypes():
 def test_xor_rejects_non_integer_sample_counts(value):
     with pytest.raises(TypeError, match="must be an integer"):
         make_xor(value, 0.1, np.random.default_rng(0))
+
+
+@pytest.mark.parametrize("noise", NON_FINITE_VALUES)
+def test_xor_rejects_non_finite_noise(noise):
+    with pytest.raises(ValueError):
+        make_xor(10, noise, np.random.default_rng(0))
 
 
 @pytest.mark.parametrize("dtype", [np.int8, np.int64, np.uint8, np.uint64])
@@ -73,6 +80,18 @@ def test_blobs_rejects_non_integer_sample_counts(value):
 def test_blobs_rejects_non_integer_class_counts(value):
     with pytest.raises(TypeError, match="must be an integer"):
         make_blobs(41, value, 0.5, np.random.default_rng(0))
+
+
+@pytest.mark.parametrize("std", NON_FINITE_VALUES)
+def test_blobs_rejects_non_finite_std(std):
+    with pytest.raises(ValueError):
+        make_blobs(10, 3, std, np.random.default_rng(0))
+
+
+@pytest.mark.parametrize("radius", NON_FINITE_VALUES)
+def test_blobs_rejects_non_finite_radius(radius):
+    with pytest.raises(ValueError):
+        make_blobs(10, 3, 0.5, np.random.default_rng(0), radius=radius)
 
 
 @pytest.mark.parametrize(
@@ -136,6 +155,7 @@ def test_same_seed_same_data_different_seed_different_data(make):
         lambda r: make_blobs(10, 1, 0.5, r),
         lambda r: make_blobs(10, 3, -0.5, r),
         lambda r: make_blobs(10, 3, 0.5, r, radius=0.0),
+        lambda r: make_blobs(10, 3, 0.5, r, radius=-1.0),
     ],
 )
 def test_invalid_arguments_raise(call):
