@@ -2,9 +2,7 @@
 
 import numpy as np
 import pytest
-from gradcheck import (
-    numerical_gradient,
-)  # import it the same way as in test_loss_chain.py
+from gradcheck import numerical_gradient
 
 from numpy_nn.activations import ReLU, Sigmoid, Tanh
 from numpy_nn.layers import Dense
@@ -23,6 +21,28 @@ def make_net(activation_cls, seed=0):
 def test_empty_layer_list_raises():
     with pytest.raises(ValueError):
         Sequential([])
+
+
+def test_repeated_activation_instance_raises():
+    act = Tanh()
+    dense = Dense(2, 2, rng=np.random.default_rng(0))
+    with pytest.raises(ValueError):
+        Sequential([act, dense, act])
+
+
+def test_repeated_dense_instance_raises():
+    dense = Dense(2, 2, rng=np.random.default_rng(0))
+    act = Tanh()
+    with pytest.raises(ValueError):
+        Sequential([dense, act, dense])
+
+
+def test_distinct_instances_of_same_class_are_accepted():
+    net = Sequential([Tanh(), Tanh()])
+    x = np.array([[-1.0, 0.0, 1.0]])
+
+    expected = np.tanh(np.tanh(x))
+    np.testing.assert_allclose(net.forward(x), expected)
 
 
 # --- forward / backward plumbing ---------------------------------------------

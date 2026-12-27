@@ -19,12 +19,19 @@ class Sequential:
             layers: List of layers (Dense or activations), in forward order.
 
         Raises:
-            ValueError: If ``layers`` is empty.
+            ValueError: If ``layers`` is empty or contains the same layer instance
+                more than once.
         """
+
+        layers = list(layers)
+
         if not layers:
             raise ValueError("Layers must be a non-empty list.")
 
-        self._layers = list(layers)
+        if len({id(layer) for layer in layers}) != len(layers):
+            raise ValueError("Layers cannot contain repeated layer instances.")
+
+        self._layers = layers
 
     def forward(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
         """Run the input through every layer, starting from the first layer up to the last one.
