@@ -6,7 +6,7 @@ from numpy_nn.activations import Tanh
 from numpy_nn.datasets import make_blobs, make_xor
 from numpy_nn.evaluation import evaluate
 from numpy_nn.layers import Dense
-from numpy_nn.losses import SoftmaxCrossEntropy
+from numpy_nn.losses import MSELoss, SoftmaxCrossEntropy
 from numpy_nn.metrics import accuracy
 from numpy_nn.optimizers import SGD
 from numpy_nn.sequential import Sequential
@@ -74,6 +74,12 @@ def test_one_optimizer_step_per_batch():
     opt = CountingSGD(0.1)
     fit(optimizer=opt, epochs=4)
     assert opt.calls == 4 * 3  # ceil(50 / 20) = 3 batches per epoch
+
+
+def test_mse_accepts_finite_training_targets():
+    y = np.linspace(-1.0, 1.0, 2 * N).reshape(N, 2)
+    _, history = fit(loss=MSELoss(), y=y, epochs=1)
+    assert np.isfinite(history.train_loss[0])
 
 
 def test_epoch_loss_is_sample_weighted():
@@ -222,6 +228,21 @@ def test_x_must_be_2d():
 def test_x_and_y_must_have_same_number_of_rows():
     with pytest.raises(ValueError):
         fit(y=np.zeros(N - 1, dtype=np.int64))
+
+
+@pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
+def test_mse_rejects_non_finite_targets_before_training(value):
+    y = np.zeros((N, 2))
+    y[-1, 1] = value
+    opt = CountingSGD(0.1)
+    rng = np.random.default_rng(2)
+    before = rng.bit_generator.state
+
+    with pytest.raises(ValueError, match="finite"):
+        fit(loss=MSELoss(), y=y, optimizer=opt, rng=rng)
+
+    assert opt.calls == 0
+    assert rng.bit_generator.state == before
 
 
 @pytest.mark.parametrize("batch_size", [0, -1])

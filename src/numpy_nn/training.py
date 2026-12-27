@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from numpy.typing import NDArray
 
+from numpy_nn._validate import validate_integer
 from numpy_nn.data import make_batches
 from numpy_nn.evaluation import evaluate
 from numpy_nn.losses import MSELoss, SoftmaxCrossEntropy
@@ -101,20 +102,17 @@ def train(
         and, if validation datasets are provided, the validation metric.
 
     Raises:
-        TypeError: If ``epochs`` is not an int.
+        TypeError: If ``epochs`` is not an integer or a NumPy integer.
         ValueError: If ``epochs`` is not positive, ``x`` is not 2D,
             ``y`` and ``x`` have different numbers of rows, or
             ``batch_size`` or the dataset size is not positive.
             Also, if only one of ``x_val`` and ``y_val`` is provided,
             ``x_val`` is not 2D or the validation inputs and targets
             have different numbers of rows. Also, if ``l2`` is negative
-            or not finite.
+            or not finite, or if loss is an instance of MSELoss and y
+            contains non-finite values.
     """
-
-    if not isinstance(epochs, int):
-        raise TypeError(f"Epochs must be an integer, got {type(epochs)}.")
-    if epochs <= 0:
-        raise ValueError(f"Epochs must be positive, got {epochs}.")
+    validate_integer("Epochs", epochs, minimum=1)
     if x.ndim != 2:
         raise ValueError(f"x must be a 2D array, got {x.ndim}D array.")
     if y.shape[0] != x.shape[0]:
@@ -136,6 +134,11 @@ def train(
 
     if not l2 >= 0 or not np.isfinite(l2):
         raise ValueError(f"Expected l2 to be a non-negative finite number, got {l2}.")
+
+    if isinstance(loss, MSELoss) and not np.all(np.isfinite(y)):
+        raise ValueError(
+            "Training targets must contain only finite values when using MSELoss."
+        )
 
     history = History()
     for _ in range(epochs):
