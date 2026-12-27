@@ -6,7 +6,6 @@ import numpy as np
 from numpy_nn._types import FloatArray, IntegerArray, ParameterGradient
 from numpy_nn._validate import validate_integer
 from numpy_nn.data import make_batches
-from numpy_nn.evaluation import evaluate
 from numpy_nn.losses import MSELoss, SoftmaxCrossEntropy
 from numpy_nn.optimizers import SGD, AdamW
 from numpy_nn.sequential import Sequential
@@ -157,9 +156,10 @@ def train(
             history.train_metric.append(metric(model.forward(x), y))
 
         if x_val is not None:
-            history.val_loss.append(evaluate(model, loss, x_val, y_val))
+            val_predictions = model.forward(x_val)
+            history.val_loss.append(loss.forward(val_predictions, y_val))
             if metric is not None:
-                history.val_metric.append(metric(model.forward(x_val), y_val))
+                history.val_metric.append(metric(val_predictions, y_val))
 
     return history
 
