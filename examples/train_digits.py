@@ -3,6 +3,7 @@
 from common import run_experiment
 
 from numpy_nn.datasets import load_digits_xy
+from numpy_nn.losses import SoftmaxCrossEntropy
 from numpy_nn.optimizers import AdamW
 
 # Untuned starting values
@@ -16,6 +17,7 @@ NAME = "digits"
 
 def main() -> None:
     x, y = load_digits_xy()
+    loss = SoftmaxCrossEntropy()
     optimizer = AdamW(weight_decay=0.01)
     run_experiment(
         NAME,
@@ -26,6 +28,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        loss,
         optimizer=optimizer,
         stratified=True,
         standardize=True,

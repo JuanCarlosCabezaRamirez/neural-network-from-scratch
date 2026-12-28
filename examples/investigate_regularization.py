@@ -13,6 +13,7 @@ import numpy as np
 from common import run_experiment
 
 from numpy_nn.datasets import make_blobs
+from numpy_nn.losses import SoftmaxCrossEntropy
 from numpy_nn.optimizers import SGD
 
 # Untuned starting values
@@ -37,6 +38,7 @@ STRONGER_L2_NAME = "stronger_regularization"
 def main() -> None:
     rng_data = np.random.default_rng(DATA_SEED)
     x, y = make_blobs(N_SAMPLES, N_CLASSES, STD, rng_data, RADIUS)
+    loss = SoftmaxCrossEntropy()
     optimizer = SGD(lr=0.1)
 
     run_experiment(
@@ -48,6 +50,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        loss,
         optimizer=optimizer,
         l2=NO_L2,
     )
@@ -61,6 +64,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        loss,
         optimizer=optimizer,
         l2=WEAK_L2,
     )
@@ -74,6 +78,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        loss,
         optimizer=optimizer,
         l2=STRONGER_L2,
     )

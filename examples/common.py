@@ -8,7 +8,7 @@ from numpy_nn._types import FloatArray, IntegerArray
 from numpy_nn.activations import Tanh
 from numpy_nn.data import split_indices, stratified_split_indices
 from numpy_nn.layers import Dense
-from numpy_nn.losses import SoftmaxCrossEntropy
+from numpy_nn.losses import MSELoss, SoftmaxCrossEntropy
 from numpy_nn.metrics import accuracy, confusion_matrix, majority_baseline_accuracy
 from numpy_nn.optimizers import SGD, AdamW
 from numpy_nn.plotting import (
@@ -30,19 +30,20 @@ TEST_FRACTION = 0.2
 def run_experiment(
     name: str,
     x: FloatArray,
-    y: IntegerArray,
+    y: IntegerArray | FloatArray,
     hidden: int,
     epochs: int,
     split_seed: int,
     init_seed: int,
     shuffle_seed: int,
+    loss: SoftmaxCrossEntropy | MSELoss,
     optimizer: SGD | AdamW,
     l2: float = 0.0,
     stratified: bool = False,
     standardize: bool = False,
     report_test: bool = False,
-) -> None:
-    """Train and evaluate a classification network on a given dataset.
+) -> tuple[Sequential, IntegerArray]:
+    """Train and evaluate a classification or regression network on a given dataset.
 
     Split the data into training, validation and test sets, optionally
     approximately preserving class proportions depending on ``stratified``.
@@ -51,14 +52,18 @@ def run_experiment(
     training inputs and used to transform the training and validation inputs.
     Test inputs are also transformed if ``report_test`` is True.
 
-    Then, train a network with one hidden layer using the given optimizer and
-    applying optional L2 regularization. It saves the training history figure
-    and for inputs with two features, it also saves the decision boundary figure.
-    For inputs with a different number of features and if ``report_test`` is enabled, a
-    confusion matrix is saved.
+    Then, train a network with one hidden layer using the given loss and optimizer,
+    applying optional L2 regularization.
 
-    If ``report_test`` is True, evaluate the final model on the test set and
-    print its loss, accuracy and majority class baseline.
+    It saves the training history figure. In classification problems, it also saves
+    the decision boundary figure for inputs with two input features.
+
+    If ``report_test`` is True, evaluate the final model on the test set.
+    For classification experiments, also report accuracy and majority class baseline.
+    Save a confusion matrix unless the inputs have exactly two features.
+
+    Returns:
+        The trained model and the indices of the training samples in the original dataset.
     """
 
     print("=" * 30)
@@ -105,19 +110,26 @@ def run_experiment(
     print(f"Hidden neurons: {hidden}")
     print(f"Epochs: {epochs}\n")
 
-    n_classes = int(y.max()) + 1
+    is_regression = isinstance(loss, MSELoss)
+
+    if is_regression:
+        n_outputs = y.shape[1]
+    else:
+        n_outputs = int(y.max()) + 1
 
     model = Sequential(
         [
             Dense(x.shape[1], hidden, rng_init),
             Tanh(),
-            Dense(hidden, n_classes, rng_init),
+            Dense(hidden, n_outputs, rng_init),
         ]
     )
 
-    loss = SoftmaxCrossEntropy()
+    if not is_regression:
+        metric = accuracy
+    else:
+        metric = None
 
-    metric = accuracy
     history = train(
         model,
         loss,
@@ -141,16 +153,20 @@ def run_experiment(
     history_figure.savefig(history_figure_path)
     print(f"History figure saved in {history_figure_path}.\n")
 
-    if x.shape[1] == 2:
+    if x.shape[1] == 2 and not is_regression:
         boundary_figure = plot_decision_boundary(model, x_train, y_train)
         boundary_path = name + "_boundary.png"
         boundary_figure_path = FIGURES_DIR / boundary_path
         boundary_figure.savefig(boundary_figure_path)
         print(f"Decision boundary figure saved in {boundary_figure_path}.\n")
 
-    print(
-        f"Final training\n\tLoss: {history.train_loss[-1]:.3f}. \n\tAccuracy: {history.train_metric[-1]:.3f}.\n\n Final validation\n\tLoss: {history.val_loss[-1]:.3f}. \n\tAccuracy: {history.val_metric[-1]:.3f}.\n"
-    )
+    print(f"Final training\n\tLoss: {history.train_loss[-1]:.3f}.")
+    if not is_regression:
+        print(f"\tAccuracy: {history.train_metric[-1]:.3f}.")
+
+    print(f"\n Final validation\n\tLoss: {history.val_loss[-1]:.3f}.")
+    if not is_regression:
+        print(f"\tAccuracy: {history.val_metric[-1]:.3f}.\n")
     print(
         f"Best validation \n\tEpoch: {np.argmin(history.val_loss) + 1}. \n\tLoss: {np.min(history.val_loss):.3f}.\n"
     )
@@ -158,7 +174,7 @@ def run_experiment(
     if report_test:
         logits = model.forward(x_test)
 
-        if x.shape[1] != 2:
+        if x.shape[1] != 2 and not is_regression:
             matrix = confusion_matrix(logits, y_test)
             confusion_matrix_figure = plot_confusion_matrix(matrix)
             confusion_matrix_path = name + "_confusion_matrix.png"
@@ -167,9 +183,14 @@ def run_experiment(
             print(f"Confusion matrix figure saved in {confusion_matrix_figure_path}.\n")
 
         test_loss = loss.forward(logits, y_test)
-        test_accuracy = accuracy(logits, y_test)
-        test_baseline_accuracy = majority_baseline_accuracy(y_train, y_test)
+        if not is_regression:
+            test_accuracy = accuracy(logits, y_test)
+            test_baseline_accuracy = majority_baseline_accuracy(y_train, y_test)
 
-        print(
-            f"Final test \n\tLoss: {test_loss:.3f}. \n\tAccuracy: {test_accuracy:.3f}.\n\tBaseline accuracy: {test_baseline_accuracy:.3f}.\n"
-        )
+        print(f"Final test \n\tLoss: {test_loss:.3f}.")
+        if not is_regression:
+            print(
+                f"\tAccuracy: {test_accuracy:.3f}.\n\tBaseline accuracy: {test_baseline_accuracy:.3f}.\n"
+            )
+
+    return model, train_indices

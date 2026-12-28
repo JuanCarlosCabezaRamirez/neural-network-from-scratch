@@ -4,6 +4,7 @@ import numpy as np
 from common import run_experiment
 
 from numpy_nn.datasets import make_xor
+from numpy_nn.losses import SoftmaxCrossEntropy
 from numpy_nn.optimizers import SGD
 
 # Untuned starting values
@@ -21,6 +22,7 @@ NAME = "xor"
 def main() -> None:
     rng_data = np.random.default_rng(DATA_SEED)
     x, y = make_xor(N_SAMPLES, NOISE, rng_data)
+    loss = SoftmaxCrossEntropy()
     run_experiment(
         NAME,
         x,
@@ -30,6 +32,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        loss,
         optimizer=SGD(lr=0.1),
     )
 

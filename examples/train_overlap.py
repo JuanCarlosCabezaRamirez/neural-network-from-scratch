@@ -6,6 +6,7 @@ import numpy as np
 from common import run_experiment
 
 from numpy_nn.datasets import make_blobs
+from numpy_nn.losses import SoftmaxCrossEntropy
 from numpy_nn.optimizers import AdamW
 
 # Untuned starting values
@@ -49,6 +50,7 @@ def main() -> None:
     rng_data_B = np.random.default_rng(DATA_SEED_B)
     x_A, y_A = make_blobs(A_SAMPLES, N_CLASSES, STD, rng_data_A, RADIUS)
     x_B, y_B = make_blobs(B_SAMPLES, N_CLASSES, STD, rng_data_B, RADIUS)
+    loss = SoftmaxCrossEntropy()
     optimizer_A = AdamW()
     optimizer_B = AdamW(weight_decay=0.02)
 
@@ -61,6 +63,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        loss,
         optimizer=optimizer_A,
         l2=0.01,
     )
@@ -75,6 +78,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        loss,
         optimizer=optimizer_B,
     )
     print(f"Theoretical accuracy: {ceiling(STD):.3f}.\n")

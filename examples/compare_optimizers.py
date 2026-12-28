@@ -8,6 +8,7 @@ The test set and confusion matrix are excluded from the comparison."""
 from common import run_experiment
 
 from numpy_nn.datasets import load_digits_xy
+from numpy_nn.losses import SoftmaxCrossEntropy
 from numpy_nn.optimizers import SGD, AdamW
 
 # Untuned starting values
@@ -30,6 +31,7 @@ NAME_ADAMW = "digits_adamw"
 
 def main() -> None:
     x, y = load_digits_xy()
+    loss = SoftmaxCrossEntropy()
     optimizer_sgd = SGD(lr=LR_SGD)
     optimizer_momentum = SGD(lr=LR_MOMENTUM, momentum=M_MOMENTUM)
     optimizer_adam = AdamW(lr=LR_ADAM)
@@ -44,6 +46,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        loss,
         optimizer=optimizer_sgd,
         stratified=True,
         standardize=True,
@@ -58,6 +61,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        loss,
         optimizer=optimizer_momentum,
         stratified=True,
         standardize=True,
@@ -72,6 +76,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        loss,
         optimizer=optimizer_adam,
         stratified=True,
         standardize=True,
@@ -86,6 +91,7 @@ def main() -> None:
         SPLIT_SEED,
         INIT_SEED,
         SHUFFLE_SEED,
+        loss,
         optimizer=optimizer_adamw,
         stratified=True,
         standardize=True,
