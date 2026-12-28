@@ -37,7 +37,24 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
       - name: Install the project and development dependencies
         run: python -m pip install ".[dev]"
       - name: Run tests
         run: python -m pytest
+
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install core dependencies 
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install .
+      - name: Run NumPy-only smoke test
+        run: .venv/bin/python tests/smoke_numpy_only.py
