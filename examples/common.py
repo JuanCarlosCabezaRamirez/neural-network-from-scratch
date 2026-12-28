@@ -18,7 +18,7 @@ from numpy_nn.plotting import (
 )
 from numpy_nn.preprocessing import Standardizer
 from numpy_nn.sequential import Sequential
-from numpy_nn.training import train
+from numpy_nn.training import History, train
 
 # Untuned starting values
 FIGURES_DIR = Path(__file__).resolve().parent.parent / "figures"
@@ -42,7 +42,7 @@ def run_experiment(
     stratified: bool = False,
     standardize: bool = False,
     report_test: bool = False,
-) -> tuple[Sequential, IntegerArray]:
+) -> tuple[Sequential, History, IntegerArray]:
     """Train and evaluate a classification or regression network on a given dataset.
 
     Split the data into training, validation and test sets, optionally
@@ -63,7 +63,8 @@ def run_experiment(
     Save a confusion matrix unless the inputs have exactly two features.
 
     Returns:
-        The trained model and the indices of the training samples in the original dataset.
+        The trained model, the training history and the indices of the training samples
+        in the original dataset.
     """
 
     print("=" * 30)
@@ -107,8 +108,16 @@ def run_experiment(
     print(f"Training: {train_indices.size}")
     print(f"Validation: {val_indices.size}")
     print(f"Test: {test_indices.size}")
-    print(f"Hidden neurons: {hidden}")
-    print(f"Epochs: {epochs}\n")
+    print(f"\nHidden neurons: {hidden}")
+    print(f"Epochs: {epochs}")
+    print(f"Batch size: {BATCH_SIZE}")
+    print(f"Optimizer: {_format_optimizer(optimizer)}")
+    print(f"L2: {l2}")
+    print(f"\nStandardization: {standardize}")
+    print(f"Stratification: {stratified}")
+    print(f"\nSplit seed: {split_seed}")
+    print(f"Initialization seed: {init_seed}")
+    print(f"Shuffle seed: {shuffle_seed}")
 
     is_regression = isinstance(loss, MSELoss)
 
@@ -164,11 +173,11 @@ def run_experiment(
     if not is_regression:
         print(f"\tAccuracy: {history.train_metric[-1]:.3f}.")
 
-    print(f"\n Final validation\n\tLoss: {history.val_loss[-1]:.3f}.")
+    print(f"\nFinal validation\n\tLoss: {history.val_loss[-1]:.3f}.")
     if not is_regression:
-        print(f"\tAccuracy: {history.val_metric[-1]:.3f}.\n")
+        print(f"\tAccuracy: {history.val_metric[-1]:.3f}.")
     print(
-        f"Best validation \n\tEpoch: {np.argmin(history.val_loss) + 1}. \n\tLoss: {np.min(history.val_loss):.3f}.\n"
+        f"\nBest validation \n\tEpoch: {np.argmin(history.val_loss) + 1}. \n\tLoss: {np.min(history.val_loss):.3f}.\n"
     )
 
     if report_test:
@@ -193,4 +202,12 @@ def run_experiment(
                 f"\tAccuracy: {test_accuracy:.3f}.\n\tBaseline accuracy: {test_baseline_accuracy:.3f}.\n"
             )
 
-    return model, train_indices
+    return model, history, train_indices
+
+
+def _format_optimizer(optimizer: SGD | AdamW) -> str:
+    """Return a string describing the optimizer and its hyperparameters."""
+    if isinstance(optimizer, SGD):
+        return f"SGD(lr={optimizer.lr}, momentum={optimizer.momentum})"
+    else:
+        return f"AdamW(lr={optimizer.lr}, beta1={optimizer.beta1}, beta2={optimizer.beta2}, eps={optimizer.eps}, weight_decay={optimizer.weight_decay})"

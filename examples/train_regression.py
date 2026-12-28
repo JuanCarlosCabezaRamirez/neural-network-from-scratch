@@ -31,7 +31,7 @@ def main() -> None:
     y = y_clean + noise
     loss = MSELoss()
     optimizer = AdamW()
-    model, train_indices = run_experiment(
+    model, _, train_indices = run_experiment(
         NAME,
         x,
         y,
