@@ -5,7 +5,12 @@ from numpy.testing import assert_allclose, assert_array_equal
 
 from numpy_nn.activations import Tanh
 from numpy_nn.layers import Dense
-from numpy_nn.plotting import decision_grid, plot_decision_boundary, plot_history
+from numpy_nn.plotting import (
+    decision_grid,
+    plot_decision_boundary,
+    plot_history,
+    plot_regression,
+)
 from numpy_nn.sequential import Sequential
 from numpy_nn.training import History
 
@@ -269,3 +274,74 @@ def test_boundary_shows_class_legend():
         "class 0",
         "class 1",
     ]
+
+
+# ------------------------------------------------------------ plot_regression
+
+
+def test_regression_plots_training_points_and_both_curves():
+    x_train = np.array([[-1.0], [1.0]])
+    y_train = np.array([[0.8], [1.1]])
+    x_grid = np.array([[-1.0], [0.0], [1.0]])
+    y_reference = x_grid**2
+    y_pred = y_reference + 0.1
+
+    fig = plot_regression(x_train, y_train, x_grid, y_reference, y_pred, title="Fit")
+
+    assert isinstance(fig, Figure)
+    (ax,) = fig.axes
+    (points,) = ax.collections
+    assert_array_equal(points.get_offsets(), np.column_stack((x_train, y_train)))
+    assert len(ax.lines) == 2
+    for line in ax.lines:
+        assert_array_equal(line.get_xdata(), x_grid[:, 0])
+    lines = lines_by_label(ax)
+    assert_array_equal(lines["reference"], y_reference[:, 0])
+    assert_array_equal(lines["prediction"], y_pred[:, 0])
+    assert ax.get_xlabel() == "x"
+    assert ax.get_ylabel() == "y"
+    assert ax.get_title() == "Fit"
+    assert [text.get_text() for text in ax.get_legend().get_texts()] == [
+        "train",
+        "reference",
+        "prediction",
+    ]
+
+
+def test_regression_does_not_change_inputs():
+    x_train = np.array([[1.0], [-1.0]])
+    y_train = np.array([[1.1], [0.8]])
+    x_grid = np.array([[0.0], [-1.0], [2.0]])
+    y_reference = x_grid**2
+    y_pred = y_reference + 0.1
+    inputs = (x_train, y_train, x_grid, y_reference, y_pred)
+    before = [array.copy() for array in inputs]
+
+    plot_regression(*inputs)
+
+    for array, original in zip(inputs, before):
+        assert_array_equal(array, original)
+
+
+def test_regression_figure_can_be_saved_without_title(tmp_path):
+    x = np.array([[0.0], [1.0]])
+    fig = plot_regression(x, x, x, x, x)
+    assert fig.axes[0].get_title() == ""
+    path = tmp_path / "regression.png"
+    fig.savefig(path)
+    assert path.stat().st_size > 0
+
+
+def test_regression_rejects_empty_columns():
+    empty = np.empty((0, 1))
+    with pytest.raises(ValueError):
+        plot_regression(empty, empty, empty, empty, empty)
+
+
+@pytest.mark.parametrize("index", range(5))
+@pytest.mark.parametrize("shape", [(2,), (2, 1, 1), (2, 2), (3, 1)])
+def test_regression_invalid_shape_or_length_raises(index, shape):
+    arrays = [np.zeros((2, 1)) for _ in range(5)]
+    arrays[index] = np.zeros(shape)
+    with pytest.raises(ValueError):
+        plot_regression(*arrays)

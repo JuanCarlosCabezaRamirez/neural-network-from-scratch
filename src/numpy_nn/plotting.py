@@ -191,3 +191,56 @@ def plot_confusion_matrix(matrix: IntegerArray) -> Figure:
     axes.xaxis.set_label_position("top")
 
     return figure
+
+
+def plot_regression(
+    x_train: FloatArray,
+    y_train: FloatArray,
+    x_grid: FloatArray,
+    y_reference: FloatArray,
+    y_pred: FloatArray,
+    title: str | None = None,
+) -> Figure:
+    """Plot training observations alongside the reference and predicted curves.
+
+    All inputs must be non-empty column vectors, x_grid should be ordered and both curves
+    should have the same number of points as the grid.
+    """
+
+    for name, array in (
+        ("x_train", x_train),
+        ("y_train", y_train),
+        ("x_grid", x_grid),
+        ("y_reference", y_reference),
+        ("y_pred", y_pred),
+    ):
+        if array.ndim != 2 or array.shape[0] == 0 or array.shape[1] != 1:
+            raise ValueError(
+                f"{name} must be a 2D array with exactly one column and at least one row, got array of shape {array.shape}."
+            )
+
+    if x_train.shape[0] != y_train.shape[0]:
+        raise ValueError("x_train and y_train must have the same number of samples.")
+    if not (x_grid.shape[0] == y_reference.shape[0] == y_pred.shape[0]):
+        raise ValueError(
+            "x_grid, y_reference and y_pred must have the same number of points."
+        )
+
+    figure = Figure(figsize=(8, 4), layout="constrained")
+    axes = figure.subplots()
+
+    axes.scatter(x_train[:, 0], y_train[:, 0], color="C0", alpha=0.5, label="train")
+    axes.plot(
+        x_grid[:, 0], y_reference[:, 0], color="C1", linestyle="--", label="reference"
+    )
+    axes.plot(x_grid[:, 0], y_pred[:, 0], color="C2", label="prediction")
+
+    axes.set_xlabel("x")
+    axes.set_ylabel("y")
+    axes.legend()
+    axes.grid(True, alpha=0.3)
+
+    if title is not None:
+        axes.set_title(title)
+
+    return figure
