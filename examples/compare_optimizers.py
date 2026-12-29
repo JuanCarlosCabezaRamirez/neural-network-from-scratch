@@ -17,85 +17,32 @@ INIT_SEED = 1
 SHUFFLE_SEED = 2
 HIDDEN = 128
 EPOCHS = 300
-LR_SGD = 0.1
-LR_MOMENTUM = 0.01
-M_MOMENTUM = 0.9
-LR_ADAM = 0.001
-LR_ADAMW = 0.001
-WEIGHT_DECAY_ADAMW = 0.01
-NAME_SGD = "digits_sgd"
-NAME_MOMENTUM = "digits_momentum"
-NAME_ADAM = "digits_adam"
-NAME_ADAMW = "digits_adamw"
+OPTIMIZER_FACTORIES = {
+    "digits_sgd": lambda: SGD(lr=0.1),
+    "digits_momentum": lambda: SGD(lr=0.01, momentum=0.9),
+    "digits_adam": lambda: AdamW(lr=0.001),
+    "digits_adamw": lambda: AdamW(lr=0.001, weight_decay=0.01),
+}
 
 
 def main() -> None:
     x, y = load_digits_xy()
     loss = SoftmaxCrossEntropy()
-    optimizer_sgd = SGD(lr=LR_SGD)
-    optimizer_momentum = SGD(lr=LR_MOMENTUM, momentum=M_MOMENTUM)
-    optimizer_adam = AdamW(lr=LR_ADAM)
-    optimizer_adamw = AdamW(lr=LR_ADAMW, weight_decay=WEIGHT_DECAY_ADAMW)
-
-    run_experiment(
-        NAME_SGD,
-        x,
-        y,
-        HIDDEN,
-        EPOCHS,
-        SPLIT_SEED,
-        INIT_SEED,
-        SHUFFLE_SEED,
-        loss,
-        optimizer=optimizer_sgd,
-        stratified=True,
-        standardize=True,
-    )
-
-    run_experiment(
-        NAME_MOMENTUM,
-        x,
-        y,
-        HIDDEN,
-        EPOCHS,
-        SPLIT_SEED,
-        INIT_SEED,
-        SHUFFLE_SEED,
-        loss,
-        optimizer=optimizer_momentum,
-        stratified=True,
-        standardize=True,
-    )
-
-    run_experiment(
-        NAME_ADAM,
-        x,
-        y,
-        HIDDEN,
-        EPOCHS,
-        SPLIT_SEED,
-        INIT_SEED,
-        SHUFFLE_SEED,
-        loss,
-        optimizer=optimizer_adam,
-        stratified=True,
-        standardize=True,
-    )
-
-    run_experiment(
-        NAME_ADAMW,
-        x,
-        y,
-        HIDDEN,
-        EPOCHS,
-        SPLIT_SEED,
-        INIT_SEED,
-        SHUFFLE_SEED,
-        loss,
-        optimizer=optimizer_adamw,
-        stratified=True,
-        standardize=True,
-    )
+    for optimizer_name, make_optimizer in OPTIMIZER_FACTORIES.items():
+        run_experiment(
+            optimizer_name,
+            x,
+            y,
+            HIDDEN,
+            EPOCHS,
+            SPLIT_SEED,
+            INIT_SEED,
+            SHUFFLE_SEED,
+            loss,
+            optimizer=make_optimizer(),
+            stratified=True,
+            standardize=True,
+        )
 
 
 if __name__ == "__main__":

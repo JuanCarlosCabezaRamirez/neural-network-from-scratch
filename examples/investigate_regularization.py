@@ -27,61 +27,29 @@ RADIUS = 3.0
 N_SAMPLES = 100
 HIDDEN = 64
 EPOCHS = 1000
-NO_L2 = 0.0
-WEAK_L2 = 0.001
-STRONGER_L2 = 0.01
-NO_L2_NAME = "original"
-WEAK_L2_NAME = "weak_regularization"
-STRONGER_L2_NAME = "stronger_regularization"
+L2_CONFIGURATIONS = {"no_l2": 0.0, "weak_l2": 0.001, "strong_l2": 0.01}
 
 
 def main() -> None:
     rng_data = np.random.default_rng(DATA_SEED)
     x, y = make_blobs(N_SAMPLES, N_CLASSES, STD, rng_data, RADIUS)
     loss = SoftmaxCrossEntropy()
-    optimizer = SGD(lr=0.1)
 
-    run_experiment(
-        NO_L2_NAME,
-        x,
-        y,
-        HIDDEN,
-        EPOCHS,
-        SPLIT_SEED,
-        INIT_SEED,
-        SHUFFLE_SEED,
-        loss,
-        optimizer=optimizer,
-        l2=NO_L2,
-    )
-
-    run_experiment(
-        WEAK_L2_NAME,
-        x,
-        y,
-        HIDDEN,
-        EPOCHS,
-        SPLIT_SEED,
-        INIT_SEED,
-        SHUFFLE_SEED,
-        loss,
-        optimizer=optimizer,
-        l2=WEAK_L2,
-    )
-
-    run_experiment(
-        STRONGER_L2_NAME,
-        x,
-        y,
-        HIDDEN,
-        EPOCHS,
-        SPLIT_SEED,
-        INIT_SEED,
-        SHUFFLE_SEED,
-        loss,
-        optimizer=optimizer,
-        l2=STRONGER_L2,
-    )
+    for name, l2 in L2_CONFIGURATIONS.items():
+        optimizer = SGD(lr=0.1)
+        run_experiment(
+            name,
+            x,
+            y,
+            HIDDEN,
+            EPOCHS,
+            SPLIT_SEED,
+            INIT_SEED,
+            SHUFFLE_SEED,
+            loss,
+            optimizer=optimizer,
+            l2=l2,
+        )
 
 
 if __name__ == "__main__":
