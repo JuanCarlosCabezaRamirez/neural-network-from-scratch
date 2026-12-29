@@ -1,4 +1,5 @@
 import numpy as np
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from numpy_nn._types import FloatArray, IntegerArray
@@ -139,39 +140,14 @@ def plot_decision_boundary(
     colors of the points represent their true labels.
     """
 
-    if y.shape[0] != x.shape[0]:
-        raise ValueError("x and y must have the same number of samples.")
-
-    xx, yy, classes = decision_grid(model, x, resolution, margin)
-
-    n_classes = int(max(classes.max(), y.max())) + 1
-    colors = [f"C{k}" for k in range(n_classes)]
-    levels = np.arange(n_classes + 1) - 0.5
-
     figure = Figure(figsize=(6, 6), layout="constrained")
     axes = figure.subplots()
 
-    axes.contourf(xx, yy, classes, levels=levels, colors=colors, alpha=0.2)
-
-    for k in range(n_classes):
-        mask = y == k
-        axes.scatter(
-            x[mask, 0],
-            x[mask, 1],
-            color=colors[k],
-            s=30,
-            alpha=0.9,
-            edgecolors="white",
-            linewidths=0.4,
-            label=f"Class {k}",
-        )
-
+    _draw_decision_boundary(axes, model, x, y, resolution, margin)
     axes.legend()
 
     if title is not None:
         axes.set_title(title)
-
-    axes.set_aspect("equal")
 
     return figure
 
@@ -280,5 +256,178 @@ def plot_regression(
 
     if title is not None:
         axes.set_title(title)
+
+    return figure
+
+
+def plot_validation_comparison(
+    histories: dict[str, History],
+    title: str | None = None,
+    loss_label: str = "Validation loss",
+    metric_label: str = "Validation metric",
+    log_loss: bool = False,
+) -> Figure:
+    """Compare validation loss and metric across experiments.
+
+    Dictionary keys label the curves in both panels. Each history must contain
+    one validation loss and metric per epoch. If ``log_loss`` is True, validation
+    losses must be finite and positive.
+    """
+    if not histories:
+        raise ValueError("Histories cannot be empty.")
+
+    for name, history in histories.items():
+        if not history.val_loss:
+            raise ValueError(f"Experiment {name} has no validation losses.")
+        if not history.val_metric:
+            raise ValueError(f"Experiment {name} has no validation metrics.")
+        if len(history.val_loss) != len(history.val_metric):
+            raise ValueError(
+                f"Validation losses and metrics for experiment {name} must have the same length."
+            )
+        if log_loss and any(
+            not np.isfinite(value) or value <= 0 for value in history.val_loss
+        ):
+            raise ValueError(
+                f"Experiment {name} requires finite, positive losses for logarithmic scaling."
+            )
+
+    figure = Figure(figsize=(10, 4), layout="constrained")
+    loss_ax, metric_ax = figure.subplots(1, 2, sharex=True)
+    if title:
+        figure.suptitle(title)
+
+    linestyles = ("-", "--")
+    markers = ("o", "s", "^", "D")
+    for i, (name, history) in enumerate(histories.items()):
+        epochs = np.arange(1, len(history.val_loss) + 1)
+        marker_index = i % len(markers)
+        style = {
+            "color": f"C{i}",
+            "label": name,
+            "linestyle": linestyles[i % len(linestyles)],
+            "linewidth": 1.2,
+            "marker": markers[marker_index],
+            "markersize": 4,
+            "markevery": (5 * marker_index, 20) if len(epochs) >= 20 else 1,
+        }
+        loss_ax.plot(epochs, history.val_loss, **style)
+        metric_ax.plot(epochs, history.val_metric, **style)
+
+    loss_ax.set_ylabel(loss_label, labelpad=10)
+    metric_ax.set_ylabel(metric_label, labelpad=10)
+    for ax in (loss_ax, metric_ax):
+        ax.set_xlabel("Epoch", labelpad=10)
+        ax.legend()
+        ax.grid(True, alpha=0.3)
+
+    if log_loss:
+        loss_ax.set_yscale("log")
+        loss_ax.yaxis.set_major_formatter("{x:g}")
+        loss_ax.yaxis.set_minor_formatter("{x:g}")
+
+    return figure
+
+
+def _draw_decision_boundary(
+    ax: Axes,
+    model: Sequential,
+    x: FloatArray,
+    y: IntegerArray,
+    resolution: int,
+    margin: float,
+) -> None:
+    """Draw the decision regions and observations on the given axes.
+
+    Each class has a label so the caller can display a legend.
+    """
+
+    if y.shape[0] != x.shape[0]:
+        raise ValueError("x and y must have the same number of samples.")
+
+    xx, yy, classes = decision_grid(model, x, resolution, margin)
+
+    n_classes = int(max(classes.max(), y.max())) + 1
+    colors = [f"C{k}" for k in range(n_classes)]
+    levels = np.arange(n_classes + 1) - 0.5
+
+    ax.contourf(xx, yy, classes, levels=levels, colors=colors, alpha=0.2)
+
+    for k in range(n_classes):
+        mask = y == k
+        ax.scatter(
+            x[mask, 0],
+            x[mask, 1],
+            color=colors[k],
+            s=30,
+            alpha=0.9,
+            edgecolors="white",
+            linewidths=0.4,
+            label=f"Class {k}",
+        )
+
+    ax.set_aspect("equal")
+
+
+def plot_boundary_loss_comparison(
+    results: dict[str, tuple[Sequential, History]],
+    x_train: FloatArray,
+    y_train: IntegerArray,
+    title: str | None = None,
+    loss_label: str = "Loss",
+    resolution: int = 200,
+    margin: float = 0.5,
+) -> Figure:
+    """Compare decision boundaries and loss histories across experiments.
+
+    Each column shows a model's decision regions on the same training data
+    and its training and validation losses. The dictionary keys serve as
+    column titles.
+    """
+
+    if not results:
+        raise ValueError("Results cannot be empty.")
+
+    for name, (_, history) in results.items():
+        if not history.train_loss:
+            raise ValueError(f"Experiment {name} has no training losses.")
+        if not history.val_loss:
+            raise ValueError(f"Experiment {name} has no validation losses.")
+        if len(history.train_loss) != len(history.val_loss):
+            raise ValueError(
+                f"Training and validation losses for {name} must have the same length."
+            )
+
+    n = len(results)
+    figure = Figure(figsize=(4 * n, 5.5), layout="constrained")
+    axes = figure.subplots(2, n, sharex="row", sharey="row", squeeze=False)
+    if title:
+        figure.suptitle(title)
+
+    for i, (name, (model, history)) in enumerate(results.items()):
+        boundary_ax = axes[0, i]
+        _draw_decision_boundary(
+            boundary_ax, model, x_train, y_train, resolution, margin
+        )
+        boundary_ax.set_title(name)
+
+        loss_ax = axes[1, i]
+        epochs = np.arange(1, len(history.train_loss) + 1)
+        loss_ax.plot(epochs, history.train_loss, label="Training")
+        loss_ax.plot(epochs, history.val_loss, label="Validation", linestyle="--")
+        loss_ax.set_xlabel("Epoch")
+        loss_ax.grid(True, alpha=0.3)
+
+    axes[1, 0].set_ylabel(loss_label, labelpad=10)
+
+    classes, _ = axes[0, 0].get_legend_handles_labels()
+    losses, _ = axes[1, 0].get_legend_handles_labels()
+
+    figure.legend(
+        handles=classes + losses,
+        loc="outside lower center",
+        ncols=4 if n > 1 else 2,
+        frameon=False,
+    )
 
     return figure

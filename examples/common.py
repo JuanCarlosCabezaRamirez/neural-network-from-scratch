@@ -25,6 +25,7 @@ FIGURES_DIR = Path(__file__).resolve().parent.parent / "figures"
 BATCH_SIZE = 15
 VAL_FRACTION = 0.2
 TEST_FRACTION = 0.2
+FIGURE_DPI = 150
 
 
 def run_experiment(
@@ -168,7 +169,7 @@ def run_experiment(
     history_figure = plot_history(history, history_title, loss_label, metric_label)
     history_path = name + "_history.png"
     history_figure_path = FIGURES_DIR / history_path
-    history_figure.savefig(history_figure_path)
+    history_figure.savefig(history_figure_path, dpi=FIGURE_DPI)
     print(f"History figure saved in {history_figure_path}.\n")
 
     if x.shape[1] == 2 and not is_regression:
@@ -178,7 +179,7 @@ def run_experiment(
         )
         boundary_path = name + "_boundary.png"
         boundary_figure_path = FIGURES_DIR / boundary_path
-        boundary_figure.savefig(boundary_figure_path)
+        boundary_figure.savefig(boundary_figure_path, dpi=FIGURE_DPI)
         print(f"Decision boundary figure saved in {boundary_figure_path}.\n")
 
     print(f"Final training\n\tLoss: {history.train_loss[-1]:.3f}.")
@@ -201,7 +202,9 @@ def run_experiment(
             confusion_matrix_figure = plot_confusion_matrix(matrix, matrix_title)
             confusion_matrix_path = name + "_confusion_matrix.png"
             confusion_matrix_figure_path = FIGURES_DIR / confusion_matrix_path
-            confusion_matrix_figure.savefig(confusion_matrix_figure_path)
+            confusion_matrix_figure.savefig(
+                confusion_matrix_figure_path, dpi=FIGURE_DPI
+            )
             print(f"Confusion matrix figure saved in {confusion_matrix_figure_path}.\n")
 
         test_loss = loss.forward(logits, y_test)

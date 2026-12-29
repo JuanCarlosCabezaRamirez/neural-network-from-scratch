@@ -1,5 +1,8 @@
+from copy import deepcopy
+
 import numpy as np
 import pytest
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from numpy.testing import assert_allclose, assert_array_equal
 
@@ -7,9 +10,11 @@ from numpy_nn.activations import Tanh
 from numpy_nn.layers import Dense
 from numpy_nn.plotting import (
     decision_grid,
+    plot_boundary_loss_comparison,
     plot_decision_boundary,
     plot_history,
     plot_regression,
+    plot_validation_comparison,
 )
 from numpy_nn.sequential import Sequential
 from numpy_nn.training import History
@@ -45,6 +50,16 @@ def full_history() -> History:
         val_loss=[1.2, 0.8, 0.9],
         val_metric=[0.4, 0.6, 0.7],
     )
+
+
+def boundary_results() -> dict[str, tuple[Sequential, History]]:
+    return {
+        "Vertical": (linear_model(SPLIT_ON_X0), full_history()),
+        "Horizontal": (
+            linear_model(SPLIT_ON_X1),
+            History(train_loss=[0.6, 0.3], val_loss=[0.7, 0.5]),
+        ),
+    }
 
 
 # ------------------------------------------------------------- decision_grid
@@ -141,6 +156,18 @@ def test_full_history_has_two_panels():
     fig = plot_history(full_history())
     assert isinstance(fig, Figure)
     assert len(fig.axes) == 2
+
+
+def test_history_custom_title_and_labels():
+    fig = plot_history(
+        full_history(),
+        title="Training history",
+        loss_label="Cross-entropy",
+        metric_label="Accuracy",
+    )
+    assert fig.get_suptitle() == "Training history"
+    assert fig.axes[0].get_ylabel() == "Cross-entropy"
+    assert fig.axes[1].get_ylabel() == "Accuracy"
 
 
 def test_loss_panel_matches_history():
@@ -296,15 +323,15 @@ def test_regression_plots_training_points_and_both_curves():
     for line in ax.lines:
         assert_array_equal(line.get_xdata(), x_grid[:, 0])
     lines = lines_by_label(ax)
-    assert_array_equal(lines["reference"], y_reference[:, 0])
-    assert_array_equal(lines["prediction"], y_pred[:, 0])
+    assert_array_equal(lines["Reference function"], y_reference[:, 0])
+    assert_array_equal(lines["Model prediction"], y_pred[:, 0])
     assert ax.get_xlabel() == "x"
     assert ax.get_ylabel() == "y"
     assert ax.get_title() == "Fit"
     assert [text.get_text() for text in ax.get_legend().get_texts()] == [
-        "train",
-        "reference",
-        "prediction",
+        "Training observations",
+        "Reference function",
+        "Model prediction",
     ]
 
 
@@ -345,3 +372,230 @@ def test_regression_invalid_shape_or_length_raises(index, shape):
     arrays[index] = np.zeros(shape)
     with pytest.raises(ValueError):
         plot_regression(*arrays)
+
+
+# ------------------------------------------------- plot_validation_comparison
+
+
+def test_validation_comparison_plots_each_history_over_its_own_epochs():
+    histories = {
+        "SGD": full_history(),
+        "AdamW": History(val_loss=[0.8, 0.3], val_metric=[0.7, 0.9]),
+    }
+    loss_ax, metric_ax = plot_validation_comparison(histories).axes
+
+    for ax in (loss_ax, metric_ax):
+        assert len(ax.lines) == len(histories)
+        assert [t.get_text() for t in ax.get_legend().get_texts()] == list(histories)
+
+    for i, (name, history) in enumerate(histories.items()):
+        epochs = np.arange(1, len(history.val_loss) + 1)
+        assert loss_ax.lines[i].get_color() == metric_ax.lines[i].get_color()
+        for ax, values in (
+            (loss_ax, history.val_loss),
+            (metric_ax, history.val_metric),
+        ):
+            line = ax.lines[i]
+            assert line.get_label() == name
+            assert_array_equal(line.get_xdata(), epochs)
+            assert_array_equal(line.get_ydata(), values)
+
+
+def test_validation_comparison_layout_and_default_labels():
+    fig = plot_validation_comparison({"SGD": full_history()})
+    assert isinstance(fig, Figure)
+    assert fig.get_constrained_layout()
+    loss_ax, metric_ax = fig.axes
+    assert loss_ax.get_gridspec().get_geometry() == (1, 2)
+    assert loss_ax.get_shared_x_axes().joined(loss_ax, metric_ax)
+    assert not loss_ax.get_shared_y_axes().joined(loss_ax, metric_ax)
+    assert loss_ax.get_ylabel() == "Validation loss"
+    assert metric_ax.get_ylabel() == "Validation metric"
+    for ax in fig.axes:
+        assert ax.get_xlabel() == "Epoch"
+        assert ax.get_xscale() == ax.get_yscale() == "linear"
+        for gridline in ax.get_xgridlines() + ax.get_ygridlines():
+            assert gridline.get_visible()
+
+
+def test_validation_comparison_custom_title_and_labels():
+    fig = plot_validation_comparison(
+        {"SGD": full_history()},
+        title="Optimizers",
+        loss_label="Cross-entropy",
+        metric_label="Accuracy",
+    )
+    assert fig.get_suptitle() == "Optimizers"
+    assert fig.axes[0].get_ylabel() == "Cross-entropy"
+    assert fig.axes[1].get_ylabel() == "Accuracy"
+
+
+@pytest.mark.parametrize(
+    "histories",
+    [
+        {},
+        {"SGD": History(val_metric=[0.5])},
+        {"SGD": History(val_loss=[0.9])},
+        {
+            "SGD": full_history(),
+            "AdamW": History(val_loss=[0.9, 0.8], val_metric=[0.6]),
+        },
+    ],
+)
+def test_validation_comparison_rejects_invalid_histories(histories):
+    with pytest.raises(ValueError):
+        plot_validation_comparison(histories)
+
+
+def test_validation_comparison_log_loss():
+    history = full_history()
+    fig = plot_validation_comparison({"SGD": history}, log_loss=True)
+    loss_ax, metric_ax = fig.axes
+
+    assert loss_ax.get_yscale() == "log"
+    assert metric_ax.get_yscale() == "linear"
+    assert_array_equal(loss_ax.lines[0].get_ydata(), history.val_loss)
+    assert_array_equal(metric_ax.lines[0].get_ydata(), history.val_metric)
+
+
+@pytest.mark.parametrize("value", [0.0, -1.0, np.nan, np.inf, -np.inf])
+def test_validation_comparison_rejects_invalid_log_losses(value):
+    history = full_history()
+    history.val_loss[1] = value
+    with pytest.raises(ValueError):
+        plot_validation_comparison({"SGD": history}, log_loss=True)
+
+
+def test_validation_comparison_does_not_change_histories():
+    histories = {
+        "SGD": full_history(),
+        "AdamW": History(val_loss=[0.8, 0.3], val_metric=[0.7, 0.9]),
+    }
+    before = deepcopy(histories)
+
+    plot_validation_comparison(histories, log_loss=True)
+
+    assert histories == before
+
+
+def test_validation_comparison_figure_can_be_saved(tmp_path):
+    path = tmp_path / "validation_comparison.png"
+    plot_validation_comparison({"SGD": full_history()}).savefig(path)
+    assert path.stat().st_size > 0
+
+
+# ---------------------------------------------- plot_boundary_loss_comparison
+
+
+def test_boundary_comparison_layout():
+    results = boundary_results()
+    fig = plot_boundary_loss_comparison(
+        results, X, Y, title="Boundaries", resolution=20
+    )
+
+    assert isinstance(fig, Figure)
+    assert len(fig.axes) == 2 * len(results)
+    assert fig.axes[0].get_gridspec().get_geometry() == (2, len(results))
+    assert fig.get_suptitle() == "Boundaries"
+    assert [ax.get_title() for ax in fig.axes[: len(results)]] == list(results)
+
+
+def test_boundary_comparison_shows_training_points():
+    fig = plot_boundary_loss_comparison(boundary_results(), X, Y, resolution=20)
+
+    for ax in fig.axes[:2]:
+        handles, labels = ax.get_legend_handles_labels()
+        assert labels == ["Class 0", "Class 1"]
+        for k, handle in enumerate(handles):
+            assert_array_equal(np.asarray(handle.get_offsets()), X[Y == k])
+
+
+def test_boundary_comparison_uses_correct_models(monkeypatch):
+    regions = {}
+    original_contourf = Axes.contourf
+
+    def record_contourf(ax, xx, yy, classes, *args, **kwargs):
+        regions[ax] = (xx, yy, classes)
+        return original_contourf(ax, xx, yy, classes, *args, **kwargs)
+
+    monkeypatch.setattr(Axes, "contourf", record_contourf)
+    fig = plot_boundary_loss_comparison(boundary_results(), X, Y, resolution=20)
+
+    xx, _, vertical = regions[fig.axes[0]]
+    _, yy, horizontal = regions[fig.axes[1]]
+    assert_array_equal(vertical, xx > 0)
+    assert_array_equal(horizontal, yy > 0)
+
+
+def test_boundary_comparison_plots_correct_losses():
+    results = boundary_results()
+    fig = plot_boundary_loss_comparison(results, X, Y, resolution=20)
+
+    for ax, (_, history) in zip(fig.axes[2:], results.values(), strict=True):
+        lines = lines_by_label(ax)
+        assert set(lines) == {"Training", "Validation"}
+        assert_array_equal(lines["Training"], history.train_loss)
+        assert_array_equal(lines["Validation"], history.val_loss)
+        epochs = np.arange(1, len(history.train_loss) + 1)
+        for line in ax.lines:
+            assert_array_equal(line.get_xdata(), epochs)
+
+
+def test_boundary_comparison_shares_limits():
+    fig = plot_boundary_loss_comparison(boundary_results(), X, Y, resolution=20)
+    boundary_0, boundary_1, loss_0, loss_1 = fig.axes
+
+    for left, right in ((boundary_0, boundary_1), (loss_0, loss_1)):
+        assert left.get_shared_x_axes().joined(left, right)
+        assert left.get_shared_y_axes().joined(left, right)
+        assert_allclose(left.get_xlim(), right.get_xlim())
+        assert_allclose(left.get_ylim(), right.get_ylim())
+
+    assert not boundary_0.get_shared_x_axes().joined(boundary_0, loss_0)
+    assert not boundary_0.get_shared_y_axes().joined(boundary_0, loss_0)
+
+
+def test_boundary_comparison_preserves_inputs():
+    results = boundary_results()
+    x, y = X.copy(), Y.copy()
+    before = {
+        name: (params_of(model), deepcopy(history))
+        for name, (model, history) in results.items()
+    }
+
+    plot_boundary_loss_comparison(results, x, y, resolution=20)
+
+    assert_array_equal(x, X)
+    assert_array_equal(y, Y)
+    assert results.keys() == before.keys()
+    for name, (model, history) in results.items():
+        params, original_history = before[name]
+        assert history == original_history
+        for original, current in zip(params, params_of(model), strict=True):
+            assert_array_equal(original, current)
+
+
+def test_boundary_comparison_can_be_saved(tmp_path):
+    path = tmp_path / "boundary_comparison.png"
+    fig = plot_boundary_loss_comparison(boundary_results(), X, Y, resolution=20)
+    fig.savefig(path)
+    assert path.stat().st_size > 0
+
+
+@pytest.mark.parametrize(
+    "results",
+    [
+        {},
+        {"Vertical": (linear_model(SPLIT_ON_X0), History(val_loss=[0.5]))},
+        {"Vertical": (linear_model(SPLIT_ON_X0), History(train_loss=[0.6]))},
+        {
+            "Vertical": (
+                linear_model(SPLIT_ON_X0),
+                History(train_loss=[0.6, 0.3], val_loss=[0.7]),
+            )
+        },
+    ],
+)
+def test_boundary_comparison_rejects_invalid_results(results):
+    with pytest.raises(ValueError):
+        plot_boundary_loss_comparison(results, X, Y, resolution=20)

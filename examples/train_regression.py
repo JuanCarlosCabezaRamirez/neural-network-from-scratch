@@ -1,7 +1,7 @@
 """Train a neural network to approximate a sine function from noisy observations."""
 
 import numpy as np
-from common import FIGURES_DIR, run_experiment
+from common import FIGURE_DPI, FIGURES_DIR, run_experiment
 
 from numpy_nn.losses import MSELoss
 from numpy_nn.optimizers import AdamW
@@ -49,7 +49,7 @@ def main() -> None:
     figure = plot_regression(
         x[train_indices], y[train_indices], x_grid, y_reference, y_pred
     )
-    figure.savefig(FIGURES_DIR / "regression.png")
+    figure.savefig(FIGURES_DIR / "regression.png", dpi=FIGURE_DPI)
 
 
 if __name__ == "__main__":

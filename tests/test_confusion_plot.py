@@ -20,6 +20,18 @@ def test_plot_shows_matrix_counts_and_axis_labels():
     assert "true" in axes.get_ylabel().lower()
 
 
+def test_confusion_matrix_custom_title():
+    matrix = np.array([[5, 1], [2, 7]])
+    figure = plot_confusion_matrix(matrix, title="Test predictions")
+
+    assert figure.get_suptitle() == "Test predictions"
+
+
+def test_confusion_matrix_rejects_empty_matrix():
+    with pytest.raises(ValueError, match="non-empty"):
+        plot_confusion_matrix(np.empty((0, 0), dtype=np.int64))
+
+
 @pytest.mark.parametrize("matrix", [np.zeros(3), np.zeros((2, 3))])
 def test_plot_rejects_non_square_matrix(matrix):
     with pytest.raises(ValueError):

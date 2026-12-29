@@ -5,11 +5,13 @@ Learning rates are configured for each optimizer.
 
 The test set and confusion matrix are excluded from the comparison."""
 
-from common import run_experiment
+from common import FIGURE_DPI, FIGURES_DIR, run_experiment
 
 from numpy_nn.datasets import load_digits_xy
 from numpy_nn.losses import SoftmaxCrossEntropy
 from numpy_nn.optimizers import SGD, AdamW
+from numpy_nn.plotting import plot_validation_comparison
+from numpy_nn.training import History
 
 # Untuned starting values
 SPLIT_SEED = 0
@@ -28,8 +30,16 @@ OPTIMIZER_FACTORIES = {
 def main() -> None:
     x, y = load_digits_xy()
     loss = SoftmaxCrossEntropy()
+    histories: dict[str, History] = {}
+    names = {
+        "digits_sgd": "SGD",
+        "digits_momentum": "SGD with momentum",
+        "digits_adam": "Adam",
+        "digits_adamw": "AdamW",
+    }
     for optimizer_name, make_optimizer in OPTIMIZER_FACTORIES.items():
-        run_experiment(
+        name = names[optimizer_name]
+        _, histories[name], _ = run_experiment(
             optimizer_name,
             x,
             y,
@@ -43,6 +53,13 @@ def main() -> None:
             stratified=True,
             standardize=True,
         )
+    title = "Optimizer comparison - Digits"
+    loss_label = "Validation cross-entropy (log scale)"
+    metric_label = "Validation accuracy"
+    figure = plot_validation_comparison(
+        histories, title, loss_label, metric_label, log_loss=True
+    )
+    figure.savefig(FIGURES_DIR / "optimizer_comparison.png", dpi=FIGURE_DPI)
 
 
 if __name__ == "__main__":
