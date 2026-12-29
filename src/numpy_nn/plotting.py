@@ -54,11 +54,19 @@ def decision_grid(
     return xx, yy, classes
 
 
-def plot_history(history: History) -> Figure:
+def plot_history(
+    history: History,
+    title: str | None = None,
+    loss_label: str = "Loss",
+    metric_label: str = "Metric",
+) -> Figure:
     """Plot the evolution of the training and validation losses.
 
     If a metric was recorded during training, its evolution is
     shown in a second panel.
+
+    The optional title applies to the entire figure. The loss label and metric label
+    specify the vertical axis labels.
     """
 
     if not history.train_loss:
@@ -81,31 +89,36 @@ def plot_history(history: History) -> Figure:
 
     has_metric = bool(history.train_metric) or bool(history.val_metric)
 
-    figure = Figure(figsize=(10, 4), layout="constrained")
+    figsize = (10, 4) if has_metric else (6, 4)
+    figure = Figure(figsize=figsize, layout="constrained")
 
-    axes = figure.subplots(1, 1 + int(has_metric), squeeze=False)[0]
+    axes = figure.subplots(1, 1 + int(has_metric), squeeze=False, sharex=True)[0]
+    if title:
+        figure.suptitle(title)
 
     loss_ax = axes[0]
 
-    loss_ax.plot(epochs_arr, history.train_loss, label="train")
+    loss_ax.plot(epochs_arr, history.train_loss, label="Training")
     if history.val_loss:
-        loss_ax.plot(epochs_arr, history.val_loss, label="validation")
+        loss_ax.plot(epochs_arr, history.val_loss, label="Validation", linestyle="--")
 
-    loss_ax.set_ylabel("loss")
+    loss_ax.set_ylabel(loss_label, labelpad=10)
 
     if has_metric:
         metric_ax = axes[1]
 
         if history.train_metric:
-            metric_ax.plot(epochs_arr, history.train_metric, label="train")
+            metric_ax.plot(epochs_arr, history.train_metric, label="Training")
 
         if history.val_metric:
-            metric_ax.plot(epochs_arr, history.val_metric, label="validation")
+            metric_ax.plot(
+                epochs_arr, history.val_metric, label="Validation", linestyle="--"
+            )
 
-        metric_ax.set_ylabel("metric")
+        metric_ax.set_ylabel(metric_label, labelpad=10)
 
     for ax in axes:
-        ax.set_xlabel("epoch")
+        ax.set_xlabel("Epoch")
         ax.legend()
         ax.grid(True, alpha=0.3)
 
@@ -138,11 +151,20 @@ def plot_decision_boundary(
     figure = Figure(figsize=(6, 6), layout="constrained")
     axes = figure.subplots()
 
-    axes.contourf(xx, yy, classes, levels=levels, colors=colors, alpha=0.3)
+    axes.contourf(xx, yy, classes, levels=levels, colors=colors, alpha=0.2)
 
     for k in range(n_classes):
         mask = y == k
-        axes.scatter(x[mask, 0], x[mask, 1], color=colors[k], label=f"class {k}")
+        axes.scatter(
+            x[mask, 0],
+            x[mask, 1],
+            color=colors[k],
+            s=30,
+            alpha=0.9,
+            edgecolors="white",
+            linewidths=0.4,
+            label=f"Class {k}",
+        )
 
     axes.legend()
 
@@ -154,7 +176,7 @@ def plot_decision_boundary(
     return figure
 
 
-def plot_confusion_matrix(matrix: IntegerArray) -> Figure:
+def plot_confusion_matrix(matrix: IntegerArray, title: str | None = None) -> Figure:
     """Visualize a confusion matrix as a heatmap.
 
     Rows represent true classes and columns represent predicted classes.
@@ -163,32 +185,34 @@ def plot_confusion_matrix(matrix: IntegerArray) -> Figure:
 
     The input must be a non-empty square matrix.
     """
-    if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1]:
+    if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1] or not matrix.size:
         raise ValueError(
-            f"Matrix must be a 2D array and square, got an array of shape {matrix.shape}."
+            f"Matrix must be a non-empty 2D array and square, got an array of shape {matrix.shape}."
         )
 
-    figure = Figure(figsize=(6, 6), layout="constrained")
+    figsize = (6, 6) if matrix.shape[0] > 2 else (4, 4)
+    figure = Figure(figsize=figsize, layout="constrained")
     axes = figure.subplots()
+    figure.suptitle(title)
     axes.imshow(matrix, cmap="Blues", vmin=0)
     n_classes = matrix.shape[0]
     max_count = matrix.max()
     threshold = max_count * 3 / 5
     for i in range(n_classes):
         for j in range(n_classes):
-            color = "White" if matrix[j, i] > threshold else "Black"
+            if matrix[j, i] == 0:
+                color = "Gray"
+            else:
+                color = "White" if matrix[j, i] > threshold else "Black"
             axes.text(i, j, matrix[j, i], ha="center", va="center", color=color)
 
     ticks = np.arange(n_classes)
 
     axes.set_xticks(ticks)
-    axes.set_xlabel("Predicted class")
+    axes.set_xlabel("Predicted class", labelpad=10)
 
     axes.set_yticks(ticks)
-    axes.set_ylabel("True class")
-
-    axes.xaxis.tick_top()
-    axes.xaxis.set_label_position("top")
+    axes.set_ylabel("True class", labelpad=10)
 
     return figure
 
@@ -229,14 +253,28 @@ def plot_regression(
     figure = Figure(figsize=(8, 4), layout="constrained")
     axes = figure.subplots()
 
-    axes.scatter(x_train[:, 0], y_train[:, 0], color="C0", alpha=0.5, label="train")
-    axes.plot(
-        x_grid[:, 0], y_reference[:, 0], color="C1", linestyle="--", label="reference"
+    axes.scatter(
+        x_train[:, 0],
+        y_train[:, 0],
+        color="C0",
+        alpha=0.45,
+        label="Training observations",
     )
-    axes.plot(x_grid[:, 0], y_pred[:, 0], color="C2", label="prediction")
+    axes.plot(
+        x_grid[:, 0],
+        y_reference[:, 0],
+        color="0.2",
+        linestyle="--",
+        linewidth=1.6,
+        label="Reference function",
+        zorder=3,
+    )
+    axes.plot(
+        x_grid[:, 0], y_pred[:, 0], color="C1", linewidth=2.2, label="Model prediction"
+    )
 
-    axes.set_xlabel("x")
-    axes.set_ylabel("y")
+    axes.set_xlabel("x", labelpad=10)
+    axes.set_ylabel("y", labelpad=10)
     axes.legend()
     axes.grid(True, alpha=0.3)
 

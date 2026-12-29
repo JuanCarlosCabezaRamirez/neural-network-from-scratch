@@ -146,17 +146,17 @@ def test_full_history_has_two_panels():
 def test_loss_panel_matches_history():
     h = full_history()
     lines = lines_by_label(plot_history(h).axes[0])
-    assert set(lines) == {"train", "validation"}
-    assert_array_equal(lines["train"], h.train_loss)
-    assert_array_equal(lines["validation"], h.val_loss)
+    assert set(lines) == {"Training", "Validation"}
+    assert_array_equal(lines["Training"], h.train_loss)
+    assert_array_equal(lines["Validation"], h.val_loss)
 
 
 def test_metric_panel_matches_history():
     h = full_history()
     lines = lines_by_label(plot_history(h).axes[1])
-    assert set(lines) == {"train", "validation"}
-    assert_array_equal(lines["train"], h.train_metric)
-    assert_array_equal(lines["validation"], h.val_metric)
+    assert set(lines) == {"Training", "Validation"}
+    assert_array_equal(lines["Training"], h.train_metric)
+    assert_array_equal(lines["Validation"], h.val_metric)
 
 
 def test_x_axis_is_epochs_starting_at_one():
@@ -169,19 +169,19 @@ def test_x_axis_is_epochs_starting_at_one():
 def test_only_train_loss_gives_one_panel_one_line():
     fig = plot_history(History(train_loss=[1.0, 0.5]))
     assert len(fig.axes) == 1
-    assert set(lines_by_label(fig.axes[0])) == {"train"}
+    assert set(lines_by_label(fig.axes[0])) == {"Training"}
 
 
 def test_validation_loss_without_metrics_gives_one_panel_two_lines():
     fig = plot_history(History(train_loss=[1.0, 0.5], val_loss=[1.1, 0.7]))
     assert len(fig.axes) == 1
-    assert set(lines_by_label(fig.axes[0])) == {"train", "validation"}
+    assert set(lines_by_label(fig.axes[0])) == {"Training", "Validation"}
 
 
 def test_train_metric_without_validation_gives_train_line_in_metric_panel():
     fig = plot_history(History(train_loss=[1.0, 0.5], train_metric=[0.6, 0.8]))
     assert len(fig.axes) == 2
-    assert set(lines_by_label(fig.axes[1])) == {"train"}
+    assert set(lines_by_label(fig.axes[1])) == {"Training"}
 
 
 def test_empty_history_raises():
@@ -208,8 +208,8 @@ def test_history_shows_legend_on_each_panel():
         assert legend is not None
         assert legend.get_visible()
         assert [text.get_text() for text in legend.get_texts()] == [
-            "train",
-            "validation",
+            "Training",
+            "Validation",
         ]
 
 
@@ -225,7 +225,7 @@ def test_boundary_returns_figure_with_one_axes():
 def test_boundary_legend_has_one_entry_per_class():
     fig = plot_decision_boundary(linear_model(SPLIT_ON_X0), X, Y, resolution=30)
     _, labels = fig.axes[0].get_legend_handles_labels()
-    assert labels == ["class 0", "class 1"]
+    assert labels == ["Class 0", "Class 1"]
 
 
 def test_boundary_scatter_holds_the_points_of_each_class():
@@ -271,8 +271,8 @@ def test_boundary_shows_class_legend():
     assert legend is not None
     assert legend.get_visible()
     assert [text.get_text() for text in legend.get_texts()] == [
-        "class 0",
-        "class 1",
+        "Class 0",
+        "Class 1",
     ]
 
 

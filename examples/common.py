@@ -156,14 +156,26 @@ def run_experiment(
 
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-    history_figure = plot_history(history)
+    format_name = _format_experiment_name(name)
+    history_title = "Training history - " + format_name
+    if is_regression:
+        loss_label = "Mean squared error"
+        metric_label = ""
+    else:
+        loss_label = "Cross-entropy"
+        metric_label = "Accuracy"
+
+    history_figure = plot_history(history, history_title, loss_label, metric_label)
     history_path = name + "_history.png"
     history_figure_path = FIGURES_DIR / history_path
     history_figure.savefig(history_figure_path)
     print(f"History figure saved in {history_figure_path}.\n")
 
     if x.shape[1] == 2 and not is_regression:
-        boundary_figure = plot_decision_boundary(model, x_train, y_train)
+        decision_boundary_title = "Decision boundary - " + format_name
+        boundary_figure = plot_decision_boundary(
+            model, x_train, y_train, decision_boundary_title
+        )
         boundary_path = name + "_boundary.png"
         boundary_figure_path = FIGURES_DIR / boundary_path
         boundary_figure.savefig(boundary_figure_path)
@@ -184,8 +196,9 @@ def run_experiment(
         logits = model.forward(x_test)
 
         if x.shape[1] != 2 and not is_regression:
+            matrix_title = "Confusion matrix - " + format_name
             matrix = confusion_matrix(logits, y_test)
-            confusion_matrix_figure = plot_confusion_matrix(matrix)
+            confusion_matrix_figure = plot_confusion_matrix(matrix, matrix_title)
             confusion_matrix_path = name + "_confusion_matrix.png"
             confusion_matrix_figure_path = FIGURES_DIR / confusion_matrix_path
             confusion_matrix_figure.savefig(confusion_matrix_figure_path)
@@ -211,3 +224,10 @@ def _format_optimizer(optimizer: SGD | AdamW) -> str:
         return f"SGD(lr={optimizer.lr}, momentum={optimizer.momentum})"
     else:
         return f"AdamW(lr={optimizer.lr}, beta1={optimizer.beta1}, beta2={optimizer.beta2}, eps={optimizer.eps}, weight_decay={optimizer.weight_decay})"
+
+
+def _format_experiment_name(name: str) -> str:
+    "Return a readable name for figure titles from the experiment name."
+    special_names = {"xor": "XOR", "sgd": "SGD", "adamw": "AdamW"}
+    words = (special_names.get(part, part.title()) for part in name.split("_"))
+    return " ".join(words)
