@@ -9,7 +9,7 @@ from numpy_nn.datasets import make_blobs
 from numpy_nn.losses import SoftmaxCrossEntropy
 from numpy_nn.optimizers import AdamW
 
-# Untuned starting values
+# Experiment configuration
 DATA_SEED_A = 0
 DATA_SEED_B = 1
 SPLIT_SEED = 2

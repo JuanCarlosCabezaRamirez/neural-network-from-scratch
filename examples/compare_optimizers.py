@@ -13,7 +13,7 @@ from numpy_nn.optimizers import SGD, AdamW
 from numpy_nn.plotting import plot_validation_comparison
 from numpy_nn.training import History
 
-# Untuned starting values
+# Experiment configuration
 SPLIT_SEED = 0
 INIT_SEED = 1
 SHUFFLE_SEED = 2

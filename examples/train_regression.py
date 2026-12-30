@@ -7,7 +7,7 @@ from numpy_nn.losses import MSELoss
 from numpy_nn.optimizers import AdamW
 from numpy_nn.plotting import plot_regression
 
-# Untuned starting values
+# Experiment configuration
 DATA_SEED = 0
 SPLIT_SEED = 1
 INIT_SEED = 2
@@ -42,6 +42,7 @@ def main() -> None:
         SHUFFLE_SEED,
         loss,
         optimizer,
+        report_test=True,
     )
     x_grid = np.linspace(X_MIN, X_MAX, num=GRID_SIZE).reshape(-1, 1)
     y_reference = np.sin(x_grid)

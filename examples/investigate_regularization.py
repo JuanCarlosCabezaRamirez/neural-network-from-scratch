@@ -19,7 +19,7 @@ from numpy_nn.plotting import plot_boundary_loss_comparison
 from numpy_nn.sequential import Sequential
 from numpy_nn.training import History
 
-# Untuned starting values
+# Experiment configuration
 DATA_SEED = 0
 SPLIT_SEED = 1
 INIT_SEED = 2

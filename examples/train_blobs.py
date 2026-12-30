@@ -7,7 +7,7 @@ from numpy_nn.datasets import make_blobs
 from numpy_nn.losses import SoftmaxCrossEntropy
 from numpy_nn.optimizers import SGD
 
-# Untuned starting values
+# Experiment configuration
 DATA_SEED = 0
 SPLIT_SEED = 1
 INIT_SEED = 2
@@ -36,6 +36,7 @@ def main() -> None:
         SHUFFLE_SEED,
         loss,
         optimizer=SGD(lr=0.1),
+        report_test=True,
     )
 
 

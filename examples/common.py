@@ -20,7 +20,7 @@ from numpy_nn.preprocessing import Standardizer
 from numpy_nn.sequential import Sequential
 from numpy_nn.training import History, train
 
-# Untuned starting values
+# Shared experiment settings
 FIGURES_DIR = Path(__file__).resolve().parent.parent / "figures"
 BATCH_SIZE = 15
 VAL_FRACTION = 0.2

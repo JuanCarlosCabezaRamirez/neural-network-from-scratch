@@ -6,7 +6,7 @@ from numpy_nn.datasets import load_digits_xy
 from numpy_nn.losses import SoftmaxCrossEntropy
 from numpy_nn.optimizers import AdamW
 
-# Untuned starting values
+# Experiment configuration
 SPLIT_SEED = 0
 INIT_SEED = 1
 SHUFFLE_SEED = 2
@@ -32,6 +32,7 @@ def main() -> None:
         optimizer=optimizer,
         stratified=True,
         standardize=True,
+        report_test=True,
     )
 
 
