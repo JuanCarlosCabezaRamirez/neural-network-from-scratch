@@ -42,6 +42,8 @@ def run_experiment(
     l2: float = 0.0,
     stratified: bool = False,
     standardize: bool = False,
+    save_figures: bool = True,
+    verbose: bool = True,
     report_test: bool = False,
 ) -> tuple[Sequential, History, IntegerArray]:
     """Train and evaluate a classification or regression network on a given dataset.
@@ -56,21 +58,26 @@ def run_experiment(
     Then, train a network with one hidden layer using the given loss and optimizer,
     applying optional L2 regularization.
 
-    It saves the training history figure. In classification problems, it also saves
-    the decision boundary figure for inputs with two input features.
+    If ``save_figures`` is True, save the training history figure. In classification problems,
+    it also saves the decision boundary figure for inputs with two input features.
 
     If ``report_test`` is True, evaluate the final model on the test set.
     For classification experiments, also report accuracy and majority class baseline.
-    Save a confusion matrix unless the inputs have exactly two features.
+    If ``save_figures`` is True, save a confusion matrix unless the inputs have exactly
+    two features.
+
+    If ``verbose``, print experiment configurations, and final training and validation results
+    during the run.
 
     Returns:
         The trained model, the training history and the indices of the training samples
         in the original dataset.
     """
 
-    print("=" * 30)
-    print(f"Experiment '{name}'")
-    print("=" * 30)
+    if verbose:
+        print("=" * 30)
+        print(f"Experiment '{name}'")
+        print("=" * 30)
 
     rng_split = np.random.default_rng(split_seed)
     rng_init = np.random.default_rng(init_seed)
@@ -105,20 +112,21 @@ def run_experiment(
     if report_test:
         y_test = y[test_indices]
 
-    print(f"Samples: {x.shape[0]}")
-    print(f"Training: {train_indices.size}")
-    print(f"Validation: {val_indices.size}")
-    print(f"Test: {test_indices.size}")
-    print(f"\nHidden neurons: {hidden}")
-    print(f"Epochs: {epochs}")
-    print(f"Batch size: {BATCH_SIZE}")
-    print(f"Optimizer: {_format_optimizer(optimizer)}")
-    print(f"L2: {l2}")
-    print(f"\nStandardization: {standardize}")
-    print(f"Stratification: {stratified}")
-    print(f"\nSplit seed: {split_seed}")
-    print(f"Initialization seed: {init_seed}")
-    print(f"Shuffle seed: {shuffle_seed}")
+    if verbose:
+        print(f"Samples: {x.shape[0]}")
+        print(f"Training: {train_indices.size}")
+        print(f"Validation: {val_indices.size}")
+        print(f"Test: {test_indices.size}")
+        print(f"\nHidden neurons: {hidden}")
+        print(f"Epochs: {epochs}")
+        print(f"Batch size: {BATCH_SIZE}")
+        print(f"Optimizer: {_format_optimizer(optimizer)}")
+        print(f"L2: {l2}")
+        print(f"\nStandardization: {standardize}")
+        print(f"Stratification: {stratified}")
+        print(f"\nSplit seed: {split_seed}")
+        print(f"Initialization seed: {init_seed}")
+        print(f"Shuffle seed: {shuffle_seed}")
 
     is_regression = isinstance(loss, MSELoss)
 
@@ -155,24 +163,26 @@ def run_experiment(
         l2=l2,
     )
 
-    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    if save_figures:
+        FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-    format_name = _format_experiment_name(name)
-    history_title = "Training history - " + format_name
-    if is_regression:
-        loss_label = "Mean squared error"
-        metric_label = ""
-    else:
-        loss_label = "Cross-entropy"
-        metric_label = "Accuracy"
+        format_name = _format_experiment_name(name)
+        history_title = "Training history - " + format_name
+        if is_regression:
+            loss_label = "Mean squared error"
+            metric_label = ""
+        else:
+            loss_label = "Cross-entropy"
+            metric_label = "Accuracy"
 
-    history_figure = plot_history(history, history_title, loss_label, metric_label)
-    history_path = name + "_history.png"
-    history_figure_path = FIGURES_DIR / history_path
-    history_figure.savefig(history_figure_path, dpi=FIGURE_DPI)
-    print(f"History figure saved in {history_figure_path}.\n")
+        history_figure = plot_history(history, history_title, loss_label, metric_label)
+        history_path = name + "_history.png"
+        history_figure_path = FIGURES_DIR / history_path
+        history_figure.savefig(history_figure_path, dpi=FIGURE_DPI)
+        if verbose:
+            print(f"History figure saved in {history_figure_path}.\n")
 
-    if x.shape[1] == 2 and not is_regression:
+    if x.shape[1] == 2 and not is_regression and save_figures:
         decision_boundary_title = "Decision boundary - " + format_name
         boundary_figure = plot_decision_boundary(
             model, x_train, y_train, decision_boundary_title
@@ -180,23 +190,25 @@ def run_experiment(
         boundary_path = name + "_boundary.png"
         boundary_figure_path = FIGURES_DIR / boundary_path
         boundary_figure.savefig(boundary_figure_path, dpi=FIGURE_DPI)
-        print(f"Decision boundary figure saved in {boundary_figure_path}.\n")
+        if verbose:
+            print(f"Decision boundary figure saved in {boundary_figure_path}.\n")
 
-    print(f"Final training\n\tLoss: {history.train_loss[-1]:.3f}.")
-    if not is_regression:
-        print(f"\tAccuracy: {history.train_metric[-1]:.3f}.")
+    if verbose:
+        print(f"Final training\n\tLoss: {history.train_loss[-1]:.3f}.")
+        if not is_regression:
+            print(f"\tAccuracy: {history.train_metric[-1]:.3f}.")
 
-    print(f"\nFinal validation\n\tLoss: {history.val_loss[-1]:.3f}.")
-    if not is_regression:
-        print(f"\tAccuracy: {history.val_metric[-1]:.3f}.")
-    print(
-        f"\nBest validation \n\tEpoch: {np.argmin(history.val_loss) + 1}. \n\tLoss: {np.min(history.val_loss):.3f}.\n"
-    )
+        print(f"\nFinal validation\n\tLoss: {history.val_loss[-1]:.3f}.")
+        if not is_regression:
+            print(f"\tAccuracy: {history.val_metric[-1]:.3f}.")
+        print(
+            f"\nBest validation \n\tEpoch: {np.argmin(history.val_loss) + 1}. \n\tLoss: {np.min(history.val_loss):.3f}.\n"
+        )
 
     if report_test:
         logits = model.forward(x_test)
 
-        if x.shape[1] != 2 and not is_regression:
+        if x.shape[1] != 2 and not is_regression and save_figures:
             matrix_title = "Confusion matrix - " + format_name
             matrix = confusion_matrix(logits, y_test)
             confusion_matrix_figure = plot_confusion_matrix(matrix, matrix_title)
@@ -205,7 +217,10 @@ def run_experiment(
             confusion_matrix_figure.savefig(
                 confusion_matrix_figure_path, dpi=FIGURE_DPI
             )
-            print(f"Confusion matrix figure saved in {confusion_matrix_figure_path}.\n")
+            if verbose:
+                print(
+                    f"Confusion matrix figure saved in {confusion_matrix_figure_path}.\n"
+                )
 
         test_loss = loss.forward(logits, y_test)
         if not is_regression:
