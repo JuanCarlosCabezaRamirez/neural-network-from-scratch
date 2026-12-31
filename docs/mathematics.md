@@ -203,8 +203,8 @@ The random initialization of the weights avoids the problem of symmetry. If all 
 Since the weights are initialized independently with variance $1/D$,
 
 $$
-\operatorname{Var}(Z_{ij} \mid X)= 
-\operatorname{Var}\left(\sum_{k=1}^{D}X_{ik}W_{kj}\mid X\right)=
+\mathrm{Var}(Z_{ij} \mid X)= 
+\mathrm{Var}\left(\sum_{k=1}^{D}X_{ik}W_{kj}\mid X\right)=
 \frac{1}{D}\sum_{k=1}^{D} X_{ik}^2
 $$
 
@@ -305,7 +305,7 @@ The function can also be expressed as:
 
 $$
 f(z) = 
-\begin{cases} \displaystyle\frac{1}{1+e^{-z}} & z \geq 0 \\[8pt]
+\begin{cases} \displaystyle\frac{1}{1+e^{-z}} & z \geq 0 \\
 \displaystyle\frac{e^z}{1+e^z} & z < 0
 \end{cases}
 $$
@@ -498,7 +498,7 @@ A^{(0)} &= X \\
 Z^{(1)} &= A^{(0)}W^{(1)}+1_N(b^{(1)})^T \\
 A^{(1)} &= \tanh(Z^{(1)}) \\
 Z^{(2)} &= A^{(1)}W^{(2)}+1_N(b^{(2)})^T \\
-P &= \operatorname{softmax}(Z^{(2)}) \\
+P &= \mathrm{softmax}(Z^{(2)}) \\
 L &= -\frac{1}{N}\sum_{i=1}^{N}\log P_{i,y_i}
 \end{aligned}
 $$
