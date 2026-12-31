@@ -87,8 +87,7 @@ Each weight $W_{kj}$ contributes to the output of neuron $j$ for every observati
 Applying the chain rule gives
 
 $$
-\frac{\partial L}{\partial W_{kj}}
-=
+\frac{\partial L}{\partial W_{kj}}=
 \sum_{i=1}^{N}
 \frac{\partial L}{\partial Z_{ij}}
 \frac{\partial Z_{ij}}{\partial W_{kj}}
@@ -103,8 +102,7 @@ $$
 Substituting both partial derivatives gives
 
 $$
-\frac{\partial L}{\partial W_{kj}}
-=
+\frac{\partial L}{\partial W_{kj}}=
 \sum_{i=1}^{N} X_{ik}G_{ij}
 $$
 
@@ -123,8 +121,7 @@ Each bias $b_j$ contributes to the output of neuron $j$ for every observation in
 Applying the chain rule gives
 
 $$
-\frac{\partial L}{\partial b_j}
-=
+\frac{\partial L}{\partial b_j}=
 \sum_{i=1}^{N}
 \frac{\partial L}{\partial Z_{ij}}
 \frac{\partial Z_{ij}}{\partial b_j}
@@ -139,8 +136,7 @@ $$
 Therefore,
 
 $$
-\frac{\partial L}{\partial b_j}
-=
+\frac{\partial L}{\partial b_j}=
 \sum_{i=1}^{N} G_{ij}
 $$
 
@@ -161,8 +157,7 @@ Each input feature $X_{ik}$ contributes to the output of every neuron for observ
 Applying the chain rule gives
 
 $$
-\frac{\partial L}{\partial X_{ik}}
-=
+\frac{\partial L}{\partial X_{ik}}=
 \sum_{j=1}^{H}
 \frac{\partial L}{\partial Z_{ij}}
 \frac{\partial Z_{ij}}{\partial X_{ik}}
@@ -177,8 +172,7 @@ $$
 Substituting both partial derivatives gives
 
 $$
-\frac{\partial L}{\partial X_{ik}}
-=
+\frac{\partial L}{\partial X_{ik}}=
 \sum_{j=1}^{H} G_{ij}W_{kj}
 $$
 
@@ -209,10 +203,8 @@ The random initialization of the weights avoids the problem of symmetry. If all 
 Since the weights are initialized independently with variance $1/D$,
 
 $$
-\operatorname{Var}(Z_{ij} \mid X)
-= 
-\operatorname{Var}\left(\sum_{k=1}^{D}X_{ik}W_{kj}\mid X\right)
-=
+\operatorname{Var}(Z_{ij} \mid X)= 
+\operatorname{Var}\left(\sum_{k=1}^{D}X_{ik}W_{kj}\mid X\right)=
 \frac{1}{D}\sum_{k=1}^{D} X_{ik}^2
 $$
 

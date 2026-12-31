@@ -155,6 +155,7 @@ Nonlinear activation functions such as ReLU, sigmoid and hyperbolic tangent are 
 $$
 A = f(Z)
 $$
+
 Here, $A$ is the activated output of the dense layer.
 
 ### Backpropagation
