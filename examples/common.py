@@ -11,11 +11,6 @@ from numpy_nn.layers import Dense
 from numpy_nn.losses import MSELoss, SoftmaxCrossEntropy
 from numpy_nn.metrics import accuracy, confusion_matrix, majority_baseline_accuracy
 from numpy_nn.optimizers import SGD, AdamW
-from numpy_nn.plotting import (
-    plot_confusion_matrix,
-    plot_decision_boundary,
-    plot_history,
-)
 from numpy_nn.preprocessing import Standardizer
 from numpy_nn.sequential import Sequential
 from numpy_nn.training import History, train
@@ -164,6 +159,12 @@ def run_experiment(
     )
 
     if save_figures:
+        from numpy_nn.plotting import (
+            plot_confusion_matrix,
+            plot_decision_boundary,
+            plot_history,
+        )
+
         FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
         format_name = _format_experiment_name(name)

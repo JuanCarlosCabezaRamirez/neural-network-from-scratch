@@ -10,7 +10,6 @@ from common import FIGURE_DPI, FIGURES_DIR, run_experiment
 from numpy_nn.datasets import load_digits_xy
 from numpy_nn.losses import SoftmaxCrossEntropy
 from numpy_nn.optimizers import SGD, AdamW
-from numpy_nn.plotting import plot_validation_comparison
 from numpy_nn.training import History
 
 # Experiment configuration
@@ -28,6 +27,8 @@ OPTIMIZER_FACTORIES = {
 
 
 def main() -> None:
+    from numpy_nn.plotting import plot_validation_comparison
+
     x, y = load_digits_xy()
     loss = SoftmaxCrossEntropy()
     histories: dict[str, History] = {}
